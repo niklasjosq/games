@@ -92,11 +92,13 @@ Details: [LIESMICH.md](web/spiele/neon-waechter/LIESMICH.md)
 Ein Abenteuer von oben für 8- bis 14-Jährige, **allein oder im Heimnetz mit bis
 zu 4 Kindern an verschiedenen Geräten**: Der Himmelskompass ist zerbrochen, und
 die Crew eines Luftschiffs holt die Splitter zurück. Rätsel lösen (zwei Platten
-gleichzeitig, Hebel in der richtigen Reihenfolge, Runen), Leuten helfen,
-Leuchtfeuer und Kristallherz gegen Wellen von Sturmwesen verteidigen, Schätze
-finden — und am Ende steht der Sturmfürst. **Vier Klassen** mit eigenen Aufgaben
-im Team (Sturmschild, Windpfeil, Blitzweber, Tauhüter), drei Level von der Wiese
-über dunkle Grotten bis zur Sturmfeste, drei Schwierigkeiten. **Stufe, Gold und
+gleichzeitig, Hebel in der richtigen Reihenfolge, Runen, Sonnenlicht über Spiegel
+lenken), Leuten helfen, verirrte Küken heimbringen, Leuchtfeuer und Kristallherz
+gegen Wellen von Sturmwesen verteidigen, Schätze finden — und in jedem Level
+wartet ein großer Gegner. **Acht Klassen** mit eigenen Aufgaben im Team
+(Sturmschild, Windpfeil, Blitzweber, Tauhüter, Falkenruf, Funkentüftler,
+Nebeltänzer, Liederfink), **sechs Level** — Windhafen, Kristallgrotten, Sturmfeste,
+Pilzwald, Uhrwerkstadt, Frostgipfel —, drei Schwierigkeiten. **Stufe, Gold und
 Schätze bleiben** — pro Profil gespeichert und auf allen Geräten im Haus da.
 Zwischen den Leveln: Luftschiff mit Rucksack, Händler und Himmelskarte. Mit
 Finger, Maus oder Tastatur (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>).

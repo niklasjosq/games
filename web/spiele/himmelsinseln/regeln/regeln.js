@@ -60,13 +60,16 @@
       naechsteId: 1,
       punkte: 0,
       besiegt: 0,
-      rueckschlaege: 0,
+      rueckschlaege: 0, herzVerloren: 0,
       alleKoSeit: null,
       helden: [],
       wesen: [],
       wartende: [],                      // Wesen, die erst ein Auslöser ruft
       schuesse: [],
       zonen: [],
+      begleiter: [],                     // Falken und Blitztürme
+      strahlen: [],
+      hatStrahlen: false,
       beute: [],
       objekte: karte.objekte,
       objektNach: null,
@@ -84,6 +87,7 @@
       ereignisse: []
     };
     H.richteObjekteEin(z);
+    z.hatStrahlen = z.objekte.some(function (o) { return o.art === 'strahler'; });
     for (const a of level.ausloeser) for (const b of a.wenn || []) if (b.folge) z.folgenListe.push(b.folge);
     for (const w of karte.wesen) {
       if (w.wartet) { z.wartende.push(w); continue; }
@@ -101,6 +105,7 @@
         ziel: null, weg: [], suchAb: 0, traegt: null,
         angriffAb: 0, schlagBis: 0, pausen: [0, 0], trankAb: 0, signalAb: 0,
         letzterTreffer: -99, unverwundbarBis: 0, schutzBis: 0, schutzWert: 1, schild: 0, schildBis: 0,
+        mutBis: 0, mutWert: 1, tarnBis: 0, tarnWert: 1, kaltBis: 0, warm: 1,
         schadenSumme: 0, goldSumme: 0, koZahl: 0, gefunden: []
       });
     });
@@ -273,7 +278,9 @@
         }
       }
     }
-    const angekommen = H.folgeWeg(z, h, h.werte.tempo * (h.traegt ? TRAGE_TEMPO : 1), dt);
+    const tempo = h.werte.tempo * (h.traegt ? TRAGE_TEMPO : 1) * (z.zeit < h.kaltBis ? 0.65 : 1) *
+                  (z.zeit < h.tarnBis ? 1.3 : z.zeit < h.mutBis ? 1.15 : 1);
+    const angekommen = H.folgeWeg(z, h, tempo, dt);
     if (angekommen && h.ziel && h.ziel.art === 'punkt') h.ziel = null;
   }
 
@@ -286,9 +293,10 @@
       if (z.zeit >= z.jubelBis) z.ergebnis = baueErgebnis(z);
       return;
     }
-    if (z.dunkel) z.licht = H.lampen(z);
+    if (z.dunkel || z.level.kaelte) z.licht = H.lampen(z);
     for (const h of z.helden) heldSchritt(z, h, dt);
     H.rechneWesen(z, dt);
+    if (z.begleiter.length) H.rechneBegleiter(z, dt);
     H.fliegeSchuesse(z, dt);
     H.rechneZonen(z);
     H.rechneRaetsel(z, dt);
@@ -343,7 +351,9 @@
   function objektStand(z, o) {
     switch (o.art) {
       case 'tragbar': return [auf2(o.x), auf2(o.y), o.traeger || 0];
-      case 'rune': return o.stand || undefined;
+      case 'rune': case 'spiegel': return o.stand || undefined;
+      case 'hebel': return !o.an ? undefined : o.daten.dauer && o.bis > z.zeit ? Math.max(0.01, auf2((o.bis - z.zeit) / H.hebelDauer(z, o))) : 1;
+      case 'folger': return [auf2(o.x), auf2(o.y), o.folgt || 0, o.an ? 1 : 0];
       case 'npc': return H.npcHatNeues(z, o) ? 1 : undefined;
       case 'ableiter': return o.an ? Math.max(0.01, auf2((o.bis - z.zeit) / 30)) : undefined;
       case 'herz': return z.verteidigung && z.level.verteidigungen[z.verteidigung.id].herz === o.id ? auf2(o.hp / o.hpMax) : undefined;
@@ -379,6 +389,10 @@
         if (z.zeit < h.schlagBis) v.haut = 1;
         if (z.zeit < h.schutzBis) v.schutz = 1;
         if (h.schild > 0 && z.zeit < h.schildBis) v.schild = 1;
+        if (z.zeit < h.mutBis) v.mut = 1;
+        if (z.zeit < h.tarnBis) v.nebel = 1;
+        if (z.zeit < h.kaltBis) v.kalt = 1;
+        if (z.level.kaelte) v.warm = auf2(h.warm);
         if (h.ziel && h.ziel.art === 'wesen') v.zielt = h.ziel.id;
         if (mitHelden) v.held = h.held;
         return v;
@@ -387,6 +401,11 @@
       schuesse: z.schuesse.map(function (s) { return { id: s.id, art: s.art, x: auf2(s.x), y: auf2(s.y), zx: auf2(s.zx), zy: auf2(s.zy) }; }),
       zonen: z.zonen.map(function (s) {
         return { id: s.id, art: s.art, x: auf2(s.x), y: auf2(s.y), r: s.r, t: auf2((z.zeit - s.von) / (s.bis - s.von)) };
+      }),
+      begleiter: z.begleiter.map(function (b) {
+        const v = { id: b.id, art: b.art, held: b.held, x: auf2(b.x), y: auf2(b.y), rest: auf2((b.bis - z.zeit) / (b.bis - b.seit)) };
+        if (z.zeit < b.schlagBis) v.haut = 1;
+        return v;
       }),
       beute: z.beute.map(function (b) { return { id: b.id, art: b.art, x: auf2(b.x), y: auf2(b.y) }; }),
       o: o,
@@ -403,6 +422,8 @@
       if (z.zeit < w.offenBis) v.offen = 1;
       if (z.zeit < w.schlagBis) v.haut = 1;
       if (z.zeit < w.spottBis) v.spott = 1;
+      if (z.zeit < w.weichBis) v.weich = 1;
+      if (w.schmelz > 0) v.schmelz = 1;
       if (w.tut) v.tut = w.tut.art === 'zielt' ? ['zielt', auf2(w.tut.dx * w.tut.weite), auf2(w.tut.dy * w.tut.weite)] : [w.tut.art];
       bild.wesen.push(v);
     }

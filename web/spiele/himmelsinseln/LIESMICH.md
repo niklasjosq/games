@@ -9,7 +9,8 @@ zurück. Es darf spannend werden (dunkle Höhlen, ein finsterer Endgegner), aber
 es gibt kein Blut und keinen Grusel.
 
 Direkt ausprobieren: `index.html?probe=windhafen` startet sofort ein Level
-(auch `kristallgrotten` und `sturmfeste`).
+(auch `kristallgrotten`, `sturmfeste`, `pilzwald`, `uhrwerkstadt` und
+`frostgipfel`).
 
 ## So wird gespielt
 
@@ -23,10 +24,22 @@ Direkt ausprobieren: `index.html?probe=windhafen` startet sofort ein Level
 | Rucksack, Pause | 🎒 ⏸ | <kbd>I</kbd> <kbd>P</kbd> |
 | »Hierher!« | auf die kleine Karte tippen | |
 
-**Vier Klassen:** 🛡️ Sturmschild (beschützt), 🏹 Windpfeil (Ferne), ⚡ Blitzweber
-(viele auf einmal, durch jeden Panzer), 🌿 Tauhüter (heilt). Die zweite Fähigkeit
-gibt es ab Stufe 3, ab Stufe 6 werden beide stärker. Stufe, Gold und Schätze
-gelten für alle Klassen — im Luftschiff darf man jederzeit wechseln.
+**Acht Klassen**
+
+| Klasse | Aufgabe im Team | Fähigkeiten |
+|---|---|---|
+| 🛡️ Sturmschild | beschützt die anderen | Schildwall, Donnerruf (zieht die Wesen auf sich) |
+| 🏹 Windpfeil | trifft aus der Ferne | Dreifachpfeil, Windsprung |
+| ⚡ Blitzweber | viele auf einmal, durch jeden Panzer | Kettenblitz, Eiswolke |
+| 🌿 Tauhüter | heilt | Heilregen, Aufwind (hilft allen sofort auf) |
+| 🦅 Falkenruf | kämpft mit einem Falken | Sturmfalke (greift von allein an), Sturzflug |
+| 🔧 Funkentüftler | baut | Blitzturm, Knallkapsel (betäubt) |
+| 🌀 Nebeltänzer | flink, mitten hinein | Wirbeltanz, Nebelschritt (unsichtbar, der nächste Treffer zählt dreifach) |
+| 🎵 Liederfink | macht alle stärker | Mutlied, Schlaflied |
+
+Die zweite Fähigkeit gibt es ab Stufe 3, ab Stufe 6 werden beide stärker. Stufe,
+Gold und Schätze gelten für alle Klassen — im Luftschiff darf man jederzeit
+wechseln. Zusammen fliegen höchstens vier Kinder, gleiche Klassen sind erlaubt.
 
 **Damit niemand weint**
 
@@ -47,6 +60,9 @@ Lagerfeuer.
 | 1 ⚓ Windhafen | laufen, kämpfen, sammeln; zwei Platten gleichzeitig; Leuchtfeuer gegen drei Wellen halten |
 | 2 💎 Kristallgrotten | dunkel: Laterne tragen; Hebel in der richtigen Reihenfolge; Schlüssel; Bergleute befreien |
 | 3 🌩️ Sturmfeste | sich aufteilen (einer hält den Windlift); Runenrätsel; der Sturmfürst mit Schild |
+| 4 🍄 Pilzwald | Wolkenküken ins Nest führen; das Lied der Flüsterblumen; Sprungpilze; das Grummelmoos ruft Verstärkung |
+| 5 ⚙️ Uhrwerkstadt | Sonnenlicht über Spiegel lenken; Aufzieh-Hebel gegen die Zeit; der Rostkoloss wird nur im Strahl weich |
+| 6 🏔️ Frostgipfel | Kälte: nah am Feuer bleiben, die Glut mitnehmen und Eis schmelzen; ein Drache, der befreit werden will |
 
 ## Der Held wird gemerkt
 
@@ -79,7 +95,10 @@ netz.js            Heimnetz: Lobby, Verbindung, Ruhmeshalle
 heldspeicher.js    Held laden und speichern
 lager.js           das Luftschiff: Heldenkarte, Rucksack, Händler, Himmelskarte
 eingabe.js         tippen, halten, Tasten
-zeichne.js         malen · bilder.js  Pixelbilder aus Programmtext · klang.js  Töne und Musik
+zeichne.js         malen
+bilder.js          Pixelbilder aus Programmtext: Helden, Wesen und Landschaften der Level 1 bis 3
+bilder-ferne.js    dasselbe für Pilzwald, Uhrwerkstadt und Frostgipfel
+klang.js           Töne und Musik
 seite.js           Bildschirme, Anzeigen, Schleife
 ```
 
@@ -89,16 +108,16 @@ Zahlen aus dem Katalog.
 ## Ein neues Level
 
 1. Eine Datei in `regeln/level/` anlegen, am besten `01-windhafen.js` kopieren:
-   `04-mein-level.js`, mit neuem `id`, `nr`, `name`, `symbol`.
-2. In `index.html` eine Zeile `<script src="regeln/level/04-mein-level.js"></script>`
+   `07-mein-level.js`, mit neuem `id`, `nr`, `name`, `symbol`.
+2. In `index.html` eine Zeile `<script src="regeln/level/07-mein-level.js"></script>`
    ergänzen und in [`web/shared/katalog.js`](../../shared/katalog.js) bei
    Himmelsinseln `splitter` um eins erhöhen. Der Heimserver findet die Datei
    von selbst.
 3. `node web/spiele/himmelsinseln/test/test-level.js` — der Prüfer sagt, was
    fehlt (unerreichbare Truhe, Tor ohne Schlüssel, Tippfehler in einem Namen …),
-   und Bots spielen das Level allein, zu zweit und zu viert durch.
+   und Bots spielen das Level mit jeder Klasse allein, zu zweit und zu viert durch.
 
-Der Kompass hat acht Spitzen, es ist also noch Platz für fünf Level.
+Der Kompass hat acht Spitzen, es ist also noch Platz für zwei Level.
 
 **Das Bild.** `raster` ist die Karte, ein Zeichen pro Feld:
 
@@ -122,13 +141,17 @@ Tor (`art: 'tor'`) bilden alle Felder zusammen ein Tor.
 | `truhe` | Fund für jedes Kind | `gold`, `selten` (1 bis 3) |
 | `fund` | zum Einsammeln | `was`, `look` |
 | `schluessel` | öffnet Tore dieser Farbe | `farbe`: `rot`, `blau`, `gruen` |
-| `tor` | Gitter, Tor oder Brücke | `look`, dazu `schluessel`, wenn man aufschließen muss |
+| `tor` | Gitter, Tor, Brücke, Ranken oder Eis | `look`, dazu `schluessel`, wenn man aufschließen muss, oder `schmilzt` |
 | `platte` | gedrückt, solange etwas draufsteht | |
-| `hebel` | umlegen | `zeichen` |
+| `hebel` | umlegen | `zeichen`, `dauer` (springt nach so vielen Sekunden zurück), `look: 'blume'` |
 | `rune` | Stein mit drehbaren Zeichen | `anfang` |
-| `tragbar` | zum Tragen | `schwer` (drückt Platten), `licht` |
+| `tragbar` | zum Tragen | `schwer` (drückt Platten), `licht` (leuchtet, wärmt und schmilzt Eis) |
+| `folger` | läuft dem nach, der es findet | `ziel` (id von Nest oder Korb), `was`, `name`, `look` |
+| `strahler` | schickt Licht geradeaus | `richtung`: `norden`, `osten`, `sueden`, `westen` |
+| `spiegel` | lenkt es um die Ecke, zum Drehen | `anfang` (0 = `/`, 1 = `\`) |
+| `auge` | an, solange Licht darauf fällt | |
 | `feuer`, `lampe` | anzünden · leuchtet immer | `licht` |
-| `lift` | Windlift | `ziel` (id des anderen Lifts) |
+| `lift` | Windlift, Sprungpilz oder Dampfrohr | `ziel` (id des anderen Lifts), `look` |
 | `gefangener` | befreien | `name`, `look`, `text` |
 | `gebiet` | merkt, wenn jemand hier war | |
 | `herz`, `quelle` | was verteidigt wird · woher die Wesen kommen | |
@@ -136,7 +159,9 @@ Tor (`art: 'tor'`) bilden alle Felder zusammen ein Tor.
 
 Sturmwesen stehen als `{ wesen: 'wirbelwicht', gruppe: 'wiese' }` in der Legende.
 Dazu gehen `wartet: true` (erscheint erst mit `wecke`) und `sicht: 3` (döst und
-merkt einen erst aus der Nähe).
+merkt einen erst aus der Nähe). Für das ganze Level gibt es `dunkel: true` und
+`kaelte: true` (wer zu lange vom Feuer weg ist, wird langsam und verliert Herzen,
+geht davon aber nie k. o.).
 
 **Aufgaben und Auslöser.** Ein Level braucht keinen Programmtext, nur Regeln der
 Form *wenn → dann*:
@@ -158,7 +183,7 @@ einen `lohn` und löst mit `danach` das Nächste aus. Eine Verteidigung
 * **Gegenstand:** ein Eintrag in `GEGENSTAENDE` (daten.js). Händler, Truhen und
   Rucksack kennen ihn dann. `ab` sagt, nach wie vielen Leveln es ihn gibt.
 * **Wesen:** ein Eintrag in `WESEN` mit einem `verhalten`, das kampf.js kennt,
-  und ein Bild in bilder.js.
+  und ein Bild in bilder.js oder bilder-ferne.js.
 * **Fähigkeit oder Klasse:** ein Eintrag mit einer `art`, die kampf.js kennt.
 * **Neue Rätsel-Art:** in raetsel.js bei `BENUTZE`, `BEDINGUNGEN` oder `AKTIONEN`
   ergänzen; das Bild kommt in `maleDing` (zeichne.js).

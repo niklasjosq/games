@@ -88,6 +88,12 @@ console.log('\n=== TEST: Was bedeutet dieses Tippen? ===');
   const szene = { karte: karte };
   const a = H.ansicht(z), ich = a.helden[0], orla = karte.objekte.find((o) => o.id === 'orla');
   const wo = (x, y) => K.findeZiel(szene, a, 'mia', x, y);
+  {
+    // Steht eine Kiste doch einmal genau auf jemandem, kommt man trotzdem an sie heran
+    const kiste = karte.objekte.find((o) => o.art === 'tragbar'), orla = karte.objekte.find((o) => o.art === 'npc');
+    const b = Object.assign({}, a, { o: Object.assign({}, a.o, { [kiste.id]: [orla.x, orla.y, 0] }), helden: [Object.assign({}, a.helden[0], { x: orla.x, y: orla.y + 1, traegt: undefined })], wesen: [] });
+    p.gleich([K.findeZiel(szene, b, 'mia', orla.x, orla.y).id, K.dingInDerNaehe(szene, b, 'mia').id], [kiste.id, kiste.id], 'eine Kiste auf einer Person lässt sich wieder aufheben (Finger und ✋)');
+  }
   p.gleich(wo(ich.x + 2, ich.y).art, 'geh', 'auf den Boden: hinlaufen');
   p.gleich(wo(orla.x, orla.y - 0.5), { art: 'benutze', id: 'orla' }, 'auf Orlas Mütze: mit ihr reden');
   a.wesen.push({ id: 99, typ: 'wirbelwicht', x: orla.x + 0.3, y: orla.y });
@@ -170,7 +176,7 @@ console.log('\n=== TEST: Der Held wird gemerkt ===');
   p.gleich([wenn(6, 95), lauf('ladeHeld().gold')], [true, 95], 'ein neuerer schon');
 
   const kachel = lauf("KATALOG.find((e) => e.id === 'himmelsinseln')");
-  p.gleich(lauf("kachelInfo(KATALOG.find((e) => e.id === 'himmelsinseln'))"), '🧭 Stufe ' + H.stufeVon(H.STUFEN[2]) + ' · 0 von 3 Splittern', 'die Kachel auf der Startseite zeigt ihn');
+  p.gleich(lauf("kachelInfo(KATALOG.find((e) => e.id === 'himmelsinseln'))"), '🧭 Stufe ' + H.stufeVon(H.STUFEN[2]) + ' · 0 von ' + H.LEVEL.length + ' Splittern', 'die Kachel auf der Startseite zeigt ihn');
   p.gleich(kachel.splitter, H.LEVEL.length, 'und die Zahl der Splitter im Katalog stimmt mit den Leveln überein');
 }
 

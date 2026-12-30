@@ -34,7 +34,7 @@
           <button id="knopfHeimnetz" class="gross blau">Im Heimnetz spielen 👥</button>
         </div>
 
-        <h2>Vier Helden, vier Aufgaben</h2>
+        <h2>Acht Helden, acht Talente</h2>
         <div id="startKlassen" class="klassenwahl"></div>
         <p class="hinweistext">Im Luftschiff kannst du jederzeit wechseln — Stufe, Gold und Schätze bleiben dir.</p>
 
@@ -45,7 +45,7 @@
         <table class="tastentabelle">
           <tr><td>Laufen</td><td>auf den Boden tippen — gedrückt halten, dann läuft dein Held dem Finger nach (oder <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Pfeiltasten)</td></tr>
           <tr><td>Angreifen</td><td>auf ein Wesen tippen oder ⚔️ / <kbd>Leertaste</kbd> für das nächste</td></tr>
-          <tr><td>Benutzen</td><td>auf Leute, Truhen, Hebel, Tafeln und Kisten tippen — oder ✋ / <kbd>E</kbd></td></tr>
+          <tr><td>Benutzen</td><td>auf Leute, Truhen, Hebel, Spiegel, Tafeln und Kisten tippen — oder ✋ / <kbd>E</kbd></td></tr>
           <tr><td>Fähigkeiten</td><td>die großen Knöpfe unten rechts oder <kbd>1</kbd> und <kbd>2</kbd></td></tr>
           <tr><td>Heiltrank</td><td>🧪 oder <kbd>Q</kbd></td></tr>
           <tr><td>Rote Kreise</td><td>Da schlägt gleich etwas ein. Schnell raus da!</td></tr>
@@ -157,6 +157,7 @@
       <div class="hudbalken">
         <div class="balken leben"><i id="hudLeben"></i><span id="hudLebenText"></span></div>
         <div class="balken ep"><i id="hudEp"></i></div>
+        <div class="balken warm versteckt" id="warmBalken" title="So warm ist dir noch"><i id="hudWarm"></i></div>
         <div class="hudzeile"><span>🪙 <b id="hudGold">0</b></span><span>⭐ <b id="hudPunkte">0</b></span><span id="hudSchluessel"></span></div>
       </div>
     </div>
@@ -203,10 +204,14 @@
 <script src="regeln/level/01-windhafen.js"></script>
 <script src="regeln/level/02-kristallgrotten.js"></script>
 <script src="regeln/level/03-sturmfeste.js"></script>
+<script src="regeln/level/04-pilzwald.js"></script>
+<script src="regeln/level/05-uhrwerkstadt.js"></script>
+<script src="regeln/level/06-frostgipfel.js"></script>
 <script src="quelle.js"></script>
 <script src="heldspeicher.js"></script>
 <script src="klang.js"></script>
 <script src="bilder.js"></script>
+<script src="bilder-ferne.js"></script>
 <script src="zeichne.js"></script>
 <script src="eingabe.js"></script>
 <script src="lager.js"></script>

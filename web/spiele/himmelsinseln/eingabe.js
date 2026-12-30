@@ -36,7 +36,8 @@ function findeZiel(szene, ansicht, ich, x, y) {
     const s = o.art === 'tragbar' ? ansicht.o[o.id] : null, ox = s ? s[0] : o.x, oy = s ? s[1] : o.y;
     const hoch = o.art === 'platte' ? 0.55 : o.art === 'ableiter' ? 2.2 : 1.05;
     if (Math.abs(x - ox) > 0.65 || y < oy - hoch || y > oy + 0.65) continue;
-    const d = Math.hypot(x - ox, y - oy + 0.2) + (o.art === 'platte' ? 0.4 : 0);     // die Kiste auf der Platte geht vor
+    // Kisten und Laternen gehen vor — sonst käme man nicht mehr an sie heran, wenn sie auf etwas stehen
+    const d = Math.hypot(x - ox, y - oy + 0.2) + (o.art === 'platte' ? 0.4 : o.art === 'tragbar' ? -0.1 : 0);
     if (d < weite) { weite = d; bestes = { art: 'benutze', id: o.id }; }
   }
   return bestes || { art: 'geh', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
@@ -48,8 +49,9 @@ function istBenutzbar(ansicht, o, ich) {
   const s = ansicht.o[o.id];
   switch (o.art) {
     case 'tragbar': return !!s && !s[2];
-    case 'tor': return !s && !!o.daten.schluessel;
-    case 'truhe': case 'hebel': case 'feuer': case 'gefangener': return !s;
+    case 'tor': return !s && !!(o.daten.schluessel || o.daten.schmilzt);
+    case 'hebel': return !s || (!!o.daten.dauer && s < 1);
+    case 'truhe': case 'feuer': case 'gefangener': return !s;
     case 'ableiter': return ansicht.wesen.some(function (w) { return w.schild && !w.schlaeft; });
     default: return true;
   }
@@ -57,8 +59,9 @@ function istBenutzbar(ansicht, o, ich) {
 
 const TU_TEXT = {
   truhe: 'Öffnen', hebel: 'Ziehen', npc: 'Reden', tafel: 'Lesen', tragbar: 'Tragen', rune: 'Drehen', lift: 'Einsteigen',
-  feuer: 'Anzünden', ableiter: 'Aufladen', gefangener: 'Befreien', tor: 'Aufschließen'
+  feuer: 'Anzünden', ableiter: 'Aufladen', gefangener: 'Befreien', tor: 'Aufschließen', spiegel: 'Drehen'
 };
+const TU_LOOK = { pilz: 'Springen', blume: 'Anstupsen' };
 /* Das nächste Ding, mit dem man hier etwas machen kann (für die ✋-Taste) */
 function dingInDerNaehe(szene, ansicht, ich) {
   const h = ansicht.helden.find(function (k) { return k.id === ich; });
@@ -66,10 +69,10 @@ function dingInDerNaehe(szene, ansicht, ich) {
   if (h.traegt) return { art: 'abstellen', text: 'Abstellen' };
   let bestes = null, weite = 2.1;
   for (const o of szene.karte.objekte) {
-    if (o.art === 'platte' || !istBenutzbar(ansicht, o, ich)) continue;
+    if (o.art === 'platte' || o.daten.schmilzt || !istBenutzbar(ansicht, o, ich)) continue;
     const s = o.art === 'tragbar' ? ansicht.o[o.id] : null;
-    const d = o.art === 'tor' ? HIMMEL.abstandZumObjekt(h, o) : Math.hypot((s ? s[0] : o.x) - h.x, (s ? s[1] : o.y) - h.y);
-    if (d < weite) { weite = d; bestes = { art: 'benutze', id: o.id, text: TU_TEXT[o.art] || 'Benutzen' }; }
+    const d = o.art === 'tor' ? HIMMEL.abstandZumObjekt(h, o) : Math.hypot((s ? s[0] : o.x) - h.x, (s ? s[1] : o.y) - h.y) - (s ? 0.1 : 0);
+    if (d < weite) { weite = d; bestes = { art: 'benutze', id: o.id, text: TU_LOOK[o.daten.look] || TU_TEXT[o.art] || 'Benutzen' }; }
   }
   return bestes;
 }

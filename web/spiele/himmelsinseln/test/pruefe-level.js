@@ -54,6 +54,7 @@ function pruefeLevel(H, level) {
       if (H.BEDINGUNGEN.indexOf(art) === -1) sag(wo + ': die Bedingung »' + art + '« gibt es nicht.');
       else if (art === 'platten') b[art].forEach((id) => gibt(id, ['platte'], wo));
       else if (art === 'hebel' || art === 'folge') b[art].forEach((id) => gibt(id, ['hebel'], wo));
+      else if (art === 'strahl') b[art].forEach((id) => gibt(id, ['auge'], wo));
       else if (art === 'feuer') b[art].forEach((id) => gibt(id, ['feuer'], wo));
       else if (art === 'runen') Object.keys(b[art]).forEach((id) => {
         gibt(id, ['rune'], wo);
@@ -76,17 +77,24 @@ function pruefeLevel(H, level) {
   function pruefeZaehler(k, wo) {
     const [art, rest] = k.split(':');
     if (art === 'fund' && !karte.objekte.some((o) => o.art === 'fund' && o.daten.was === rest)) sag(wo + ': niemand legt »' + rest + '« hin.');
+    if (art === 'gebracht' && !karte.objekte.some((o) => o.art === 'folger' && o.daten.was === rest)) sag(wo + ': kein »' + rest + '« zum Nachlaufen da.');
     if (art === 'besiegt' && !gruppen.has(rest)) sag(wo + ': die Gruppe »' + rest + '« gibt es nicht.');
     if (art === 'verteidigt' && !verteidigungen[rest]) sag(wo + ': die Verteidigung »' + rest + '« gibt es nicht.');
     if (art === 'gebiet' && !nach[rest]) sag(wo + ': das Gebiet »' + rest + '« gibt es nicht.');
-    if (['fund', 'besiegt', 'verteidigt', 'gebiet', 'merker', 'gerettet', 'feuer', 'truhe'].indexOf(art) === -1) sag(wo + ': »' + k + '« zählt niemand.');
+    if (['fund', 'besiegt', 'verteidigt', 'gebiet', 'merker', 'gerettet', 'feuer', 'truhe', 'gebracht'].indexOf(art) === -1) sag(wo + ': »' + k + '« zählt niemand.');
   }
   level.ausloeser.forEach((a, i) => { pruefeWenn(a.wenn, 'Auslöser ' + i); pruefeDann(a.dann, 'Auslöser ' + i); });
   for (const q of level.quests) { pruefeZaehler(q.zaehlt, 'Aufgabe »' + q.id + '«'); pruefeDann(q.danach, 'Aufgabe »' + q.id + '«'); }
   for (const o of karte.objekte) {
     if (o.art === 'npc') o.daten.texte.forEach((t) => { pruefeWenn(t.wenn, o.id); pruefeDann(t.dann, o.id); });
     if (o.art === 'lift') gibt(o.daten.ziel, ['lift'], o.id);
+    if (o.art === 'folger') gibt(o.daten.ziel, null, o.id);
+    if (o.art === 'strahler' && H.RICHTUNGEN.indexOf(o.daten.richtung) === -1) sag(o.id + ': die Richtung »' + o.daten.richtung + '« gibt es nicht.');
     if (o.art === 'feuer' && o.daten.wecke && !gruppen.has(o.daten.wecke)) sag(o.id + ': die Gruppe »' + o.daten.wecke + '« gibt es nicht.');
+  }
+  for (const typ of new Set(karte.wesen.map((w) => w.typ))) {
+    if (H.hat(H.WESEN, typ) && H.WESEN[typ].schmilzt && !karte.objekte.some((o) => o.art === 'tragbar' && o.daten.licht)) sag('Für »' + typ + '« braucht es eine Glut zum Tragen.');
+    if (H.hat(H.WESEN, typ) && H.WESEN[typ].nurImStrahl && !karte.objekte.some((o) => o.art === 'strahler')) sag('Für »' + typ + '« braucht es einen Lichtstrahl.');
   }
   for (const id of Object.keys(verteidigungen)) {
     gibt(verteidigungen[id].herz, ['herz'], 'Verteidigung ' + id);
@@ -109,11 +117,24 @@ function pruefeLevel(H, level) {
     return orte.some((c) => feldDa(c[0], c[1]) || feldDa(c[0] + 1, c[1]) || feldDa(c[0] - 1, c[1]) || feldDa(c[0], c[1] + 1) || feldDa(c[0], c[1] - 1));
   };
   const kisten = () => karte.objekte.filter((o) => o.art === 'tragbar' && o.daten.schwer && nah(o)).length;
+  /* Lassen sich die Spiegel (nur die erreichbaren) so drehen, dass alle Augen Licht haben? */
+  const strahlGeht = (augen) => {
+    const spiegel = karte.objekte.filter((o) => o.art === 'spiegel' && nah(o));
+    for (let m = 0; m < 1 << spiegel.length; m++) {
+      const trifft = new Set();
+      for (const s of karte.objekte) if (s.art === 'strahler') {
+        for (const id of H.verfolgeStrahl(karte, s, karte.objekte, (id) => { const i = spiegel.indexOf(nach[id]), a = nach[id].daten.anfang || 0; return i !== -1 && m >> i & 1 ? 1 - a : a; }).trifft) trifft.add(id);
+      }
+      if (augen.every((id) => trifft.has(id))) return true;
+    }
+    return false;
+  };
   const wieOft = (k) => zaehler[k] || 0;
   const stimmt = (wenn, waehrend) => (wenn || []).every((w) => Object.keys(w).every((art) => {
     const v = w[art];
     if (art === 'platten') return v.every((id) => nah(nach[id])) && v.length <= kisten() + (waehrend ? 0 : 1);
     if (art === 'hebel' || art === 'folge') return v.every((id) => nah(nach[id]));
+    if (art === 'strahl') return strahlGeht(v);
     if (art === 'feuer') return v.every((id) => nah(nach[id]));
     if (art === 'runen') return Object.keys(v).every((id) => nah(nach[id]));
     if (art === 'zaehler') return Object.keys(v).every((k) => wieOft(k) >= v[k]);
@@ -136,6 +157,7 @@ function pruefeLevel(H, level) {
     }
   };
   for (const q of level.quests) if (q.start) aktiv.add(q.id);
+  for (const o of karte.objekte) if (o.art === 'lift' && o.daten.an) liftAn.add(o.id);      // manche laufen von Anfang an
 
   for (let runde = 0; runde < 300 && neu; runde++) {
     neu = false;
@@ -158,6 +180,8 @@ function pruefeLevel(H, level) {
       if (o.art === 'truhe') einmal(o.id, () => plus('truhe'));
       if (o.art === 'gebiet') einmal(o.id, () => plus('gebiet:' + o.id));
       if (o.art === 'tor' && o.daten.schluessel && schluessel.has(o.daten.schluessel)) einmal(o.id, () => H.setzeTor(karte, o, true));
+      if (o.art === 'folger' && nah(nach[o.daten.ziel])) einmal(o.id, () => plus('gebracht:' + o.daten.was));
+      if (o.art === 'tor' && o.daten.schmilzt && karte.objekte.some((k) => k.art === 'tragbar' && k.daten.licht && nah(k))) einmal(o.id, () => H.setzeTor(karte, o, true));
       if (o.art === 'npc') {
         const i = o.daten.texte.findIndex((t) => stimmt(t.wenn));
         if (i !== -1) einmal(o.id + '#' + i, () => tue(o.daten.texte[i].dann));
@@ -177,7 +201,7 @@ function pruefeLevel(H, level) {
   if (!geschafft) sag('Das Level ist nicht zu schaffen. Erledigt: ' + [...fertig].join(', ') + '. Offen: ' + [...aktiv].filter((q) => !fertig.has(q)).join(', ') + '.');
   for (const q of level.quests) if (!fertig.has(q.id)) sag('Die Aufgabe »' + q.id + '« lässt sich nie erledigen.');
   for (const o of karte.objekte) {
-    if (['fund', 'truhe', 'gefangener', 'npc', 'tafel', 'tragbar', 'schluessel', 'ableiter', 'lager'].indexOf(o.art) !== -1 && !nah(o)) sag('»' + o.id + '« ist nie zu erreichen.');
+    if (['fund', 'truhe', 'gefangener', 'npc', 'tafel', 'tragbar', 'schluessel', 'ableiter', 'lager', 'folger', 'spiegel', 'hebel', 'feuer', 'lift'].indexOf(o.art) !== -1 && !nah(o)) sag('»' + o.id + '« ist nie zu erreichen.');
   }
   for (const w of karte.wesen) if (!feldDa(w.x, w.y)) sag('Ein ' + w.typ + ' bei ' + w.x + '/' + w.y + ' ist nie zu erreichen.');
   return fehler;

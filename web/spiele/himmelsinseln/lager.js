@@ -108,7 +108,7 @@ function maleHeldenkarte(kasten, held) {
   kasten.appendChild(kopf);
   const zeile = el('div', 'wertezeile');
   const werte = [['❤️', w.leben, 'Leben'], ['⚔️', kommazahl(w.schaden), 'Schaden'], ['🛡️', Math.round(w.ruestung * 100) + ' %', 'Schutz'], ['👟', kommazahl(w.tempo), 'Tempo']];
-  if (held.klasse === 'tauhueter') werte.push(['💧', Math.round(w.heilung * 100) + ' %', 'Heilkraft']);
+  if (K.faehigkeiten.some(function (f) { return HIMMEL.FAEHIGKEITEN[f].art === 'heilung'; })) werte.push(['💧', Math.round(w.heilung * 100) + ' %', 'Heilkraft']);
   for (const [s, n, t] of werte) { const d = el('div', 'wert'); d.title = t; d.appendChild(el('b', '', s + ' ' + n)); d.appendChild(el('small', '', t)); zeile.appendChild(d); }
   kasten.appendChild(zeile);
   const liste = el('div', 'faehigkeiten');
@@ -125,14 +125,14 @@ function maleHeldenkarte(kasten, held) {
 }
 function kommazahl(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
 
-/* Vier Knöpfe mit den Klassen. waehle(id) wird beim Antippen gerufen. */
+/* Für jede Klasse ein Knopf. waehle(id) wird beim Antippen gerufen. */
 function maleKlassenwahl(kasten, gewaehlt, waehle, ausfuehrlich) {
   kasten.innerHTML = '';
   HIMMEL.KLASSEN_REIHE.forEach(function (id, i) {
     const K = HIMMEL.KLASSEN[id];
     const k = knopf('klassenknopf' + (id === gewaehlt ? ' gewaehlt' : ''), null, function () { waehle(id); });
     k.dataset.klasse = id;
-    k.appendChild(bildLeinwand(heldBild(id, HIMMEL.SPIELER_FARBEN[i], 'vorn', 0), 3));
+    k.appendChild(bildLeinwand(heldBild(id, HIMMEL.SPIELER_FARBEN[i % HIMMEL.SPIELER_FARBEN.length], 'vorn', 0), 3));
     k.appendChild(el('b', '', K.symbol + ' ' + K.name));
     k.appendChild(el('small', '', K.rolle));
     if (ausfuehrlich) k.appendChild(el('small', 'leise', K.text));

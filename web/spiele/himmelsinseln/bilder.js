@@ -7,7 +7,9 @@
    einen dunklen Rand — das macht sie klar lesbar.
 
    Neues Wesen? Ein Eintrag in WESEN_BILDER. Neues Fundstück oder eine
-   neue Figur? Ein Eintrag in DING_BILDER oder LEUTE.
+   neue Figur? Ein Eintrag in DING_BILDER oder LEUTE. Eine neue Gegend?
+   Ein Eintrag in LANDSCHAFT. Alles für die fernen Inseln (Pilzwald,
+   Uhrwerkstadt, Frostgipfel) steht in bilder-ferne.js.
 
    Alle Bilder sind für dieses Spiel selbst entworfen.
    ============================================================ */
@@ -120,8 +122,14 @@ const TRACHT = {
   sturmschild: { rock: ['#8fa3c4', '#5f7499', '#3d4d6e'], haar: '#6b4226' },
   windpfeil:   { rock: ['#7bd0a4', '#3f9f7b', '#256a54'], haar: '#d98a3a' },
   blitzweber:  { rock: ['#a98af0', '#7552c9', '#4b3190'], haar: '#2f2a4a' },
-  tauhueter:   { rock: ['#f4f6e8', '#cfdcb6', '#93ab78'], haar: '#8a5230' }
+  tauhueter:   { rock: ['#f4f6e8', '#cfdcb6', '#93ab78'], haar: '#8a5230' },
+  falkenruf:   { rock: ['#dba468', '#a8703a', '#74481f'], haar: '#3a2a22' },
+  tueftler:    { rock: ['#6f95d8', '#4568ac', '#2c4478'], haar: '#c9502c' },
+  nebeltaenzer: { rock: ['#b4dfe6', '#6aa3b4', '#3c6878'], haar: '#e6e0f6' },
+  liederfink:  { rock: ['#ffe28c', '#e2aa38', '#a06f1a'], haar: '#6b3a86' }
 };
+/* Wer ein langes Gewand trägt statt Hosen */
+const ROBEN = ['blitzweber', 'tauhueter', 'liederfink'];
 
 function maleHeld(s, klasse, farbe, richtung, haltung) {
   const T = TRACHT[klasse], R = T.rock, H0 = FARBE.haut[0], H1 = FARBE.haut[1];
@@ -129,7 +137,7 @@ function maleHeld(s, klasse, farbe, richtung, haltung) {
   const vorn = richtung === 'vorn', hinten = richtung === 'hinten', seite = richtung === 'seite';
   const hau = haltung === 2;
   const a = haltung === 0 ? 0 : haltung === 1 ? 1 : 0;
-  const robe = klasse === 'blitzweber' || klasse === 'tauhueter';
+  const robe = ROBEN.indexOf(klasse) !== -1;
 
   // Umhang in der eigenen Farbe (von hinten ganz zu sehen)
   if (hinten) { s.r(8, 13, 10, 9, F); s.r(8, 20, 10, 2, Fd); s.r(12, 14, 1, 7, Fd); }
@@ -155,6 +163,10 @@ function maleHeld(s, klasse, farbe, richtung, haltung) {
     if (vorn) s.p(13, 18, FARBE.gold[1]);
     if (klasse === 'sturmschild') { s.r(9, 13, 8, 2, FARBE.stahl[1]); s.r(8, 13, 2, 2, FARBE.stahl[0]); s.r(16, 13, 2, 2, FARBE.stahl[0]); }
     if (klasse === 'tauhueter' && vorn) { s.r(12, 14, 2, 4, FARBE.gruen[1]); }
+    if (klasse === 'tueftler') { s.r(10, 14, 6, 5, FARBE.holz[1]); s.r(10, 14, 6, 1, FARBE.holz[0]); if (vorn) { s.p(11, 16, FARBE.gold[1]); s.p(14, 16, FARBE.gold[1]); } }
+    if (klasse === 'falkenruf') { s.l(9, 13, 15, 18, R[2]); s.r(9, 13, 8, 1, '#f3ead6'); }
+    if (klasse === 'nebeltaenzer') { s.l(9, 14, 16, 18, R[2]); s.l(9, 15, 15, 19, R[0]); }
+    if (klasse === 'liederfink' && vorn) { s.r(12, 13, 2, 5, '#c43e5c'); s.p(12, 14, FARBE.gold[0]); s.p(12, 16, FARBE.gold[0]); }
     if (klasse === 'blitzweber' && vorn) { s.p(13, 14, FARBE.gold[1]); s.p(12, 15, FARBE.gold[1]); s.p(13, 16, FARBE.gold[1]); }
     s.r(9, 12, 8, 1, F); if (!seite) s.r(11, 13, 4, 1, Fd);    // Halstuch
   }
@@ -186,6 +198,32 @@ function maleHeld(s, klasse, farbe, richtung, haltung) {
     s.r(5, 5, 16, 2, R[2]); s.r(8, 3, 10, 2, R[1]); s.r(10, 1, 7, 2, R[1]); s.r(seite ? 9 : 12, -1, 4, 2, R[1]);
     s.r(8, 4, 10, 1, F); s.p(13, 2, FARBE.gold[0]); s.p(12, 1, FARBE.gold[1]);
     if (hinten) s.r(9, 7, 8, 4, T.haar);
+  } else if (klasse === 'falkenruf') {
+    // Lederkappe mit einem Kamm aus drei Federn
+    s.r(8, 2, 10, 4, R[1]); s.r(9, 1, 8, 1, R[0]); s.r(7, 4, 2, 7, R[1]); if (!seite) s.r(17, 4, 2, 7, R[1]);
+    if (hinten) s.r(8, 2, 10, 9, R[1]);
+    s.r(8, 5, 10, 1, F);
+    if (seite) { s.l(10, 1, 6, -1, '#ffffff'); s.l(9, 2, 4, 1, Fh); s.l(8, 3, 4, 3, F); }
+    else { s.l(13, 1, 13, -1, '#ffffff'); s.l(11, 1, 9, -1, Fh); s.l(15, 1, 17, -1, F); }
+  } else if (klasse === 'tueftler') {
+    // Wuscheliges Haar und eine dicke Schutzbrille auf der Stirn
+    s.r(7, 1, 12, 5, T.haar); s.r(9, 0, 3, 1, T.haar); s.r(14, 0, 3, 1, T.haar); s.r(6, 3, 2, 6, T.haar); if (!seite) s.r(18, 3, 2, 6, T.haar);
+    if (hinten) s.r(7, 3, 12, 8, T.haar);
+    else if (seite) { s.r(8, 5, 10, 1, FARBE.holz[3]); s.d(16, 5, 2.4, 2, FARBE.gold[2]); s.d(16, 5, 1.4, 1.2, FARBE.eis[1]); }
+    else { s.r(7, 5, 12, 1, FARBE.holz[3]); s.d(11, 5, 2.4, 2, FARBE.gold[2]); s.d(15.5, 5, 2.4, 2, FARBE.gold[2]); s.d(11, 5, 1.4, 1.2, FARBE.eis[1]); s.d(15.5, 5, 1.4, 1.2, FARBE.eis[1]); }
+    s.r(9, 1, 8, 1, toene(T.haar, 0.25));
+  } else if (klasse === 'nebeltaenzer') {
+    // Stirnband, langer Zopf und ein Tuch vor dem Mund
+    s.r(8, 2, 10, 3, T.haar); s.r(9, 1, 8, 1, '#ffffff'); s.r(8, 4, 10, 2, F); s.p(9, 4, Fh);
+    if (hinten) { s.r(8, 6, 10, 5, T.haar); s.r(12, 10, 3, 8, T.haar); s.r(12, 12, 3, 1, F); }
+    else if (seite) { s.r(6, 4, 3, 2, T.haar); s.l(6, 5, 4, 12, T.haar); s.l(7, 5, 5, 12, toene(T.haar, -0.15)); s.r(12, 10, 6, 3, F); s.r(12, 10, 6, 1, Fh); }
+    else { s.r(18, 3, 3, 2, T.haar); s.r(19, 5, 2, 7, T.haar); s.r(8, 10, 10, 3, F); s.r(8, 10, 10, 1, Fh); }
+  } else if (klasse === 'liederfink') {
+    // Barett mit einer großen Feder
+    s.r(7, 6, 2, 6, T.haar); if (!seite) s.r(17, 6, 2, 6, T.haar);
+    if (hinten) s.r(8, 5, 10, 8, T.haar);
+    s.d(13, 3, 7, 2.8, '#c43e5c'); s.d(11, 2, 4, 1.4, '#ec6f8c'); s.r(8, 5, 10, 1, F);
+    s.l(17, 3, 21, 0, '#ffffff'); s.l(18, 3, 22, 1, FARBE.gold[1]);
   } else {
     s.r(8, 3, 10, 2, T.haar);
     for (let i = 0; i < 5; i++) { s.p(8 + i * 2 + (i % 2), 3, FARBE.gruen[0]); s.r(8 + i * 2, 4, 2, 1, FARBE.gruen[1]); }
@@ -213,6 +251,37 @@ function maleHeld(s, klasse, farbe, richtung, haltung) {
     s.l(bx - (hau ? 2 : 0), 15, bx, 9, '#f3f0e0'); s.l(bx - (hau ? 2 : 0), 15, bx, 21, '#f3f0e0');
     if (hinten) { s.r(14, 10, 3, 8, FARBE.holz[2]); s.r(14, 8, 1, 2, '#ffffff'); s.r(16, 8, 1, 2, Fh); }
     if (!seite && !hinten) s.r(6, 15, 2, 3, H0);
+  } else if (klasse === 'falkenruf') {
+    // Dicker Handschuh links, rechts die Pfeife (beim Rufen am Mund)
+    if (!hinten) { s.r(5, 14, 3, 5, FARBE.holz[2]); s.r(5, 14, 3, 1, FARBE.holz[0]); s.r(wx, wy + 1, 2, 3, H0); }
+    if (hau) { s.r(wx, 11, 5, 2, FARBE.stahl[1]); s.p(wx + 5, 11, FARBE.stahl[0]); s.p(wx + 6, 9, '#ffffff'); s.p(wx + 6, 13, '#ffffff'); }
+    else if (!hinten) { s.r(wx + 2, wy, 1, 4, FARBE.stahl[1]); s.r(wx + 2, wy + 3, 2, 2, FARBE.stahl[0]); }
+    if (hinten) { s.r(6, 15, 3, 4, FARBE.holz[2]); s.l(18, 11, 20, 16, '#ffffff'); s.l(19, 11, 21, 15, Fh); }
+  } else if (klasse === 'tueftler') {
+    // Die Schraubenschleuder: eine Astgabel aus Kupfer, hinten der Rucksack mit Zahnrad
+    if (hinten) { s.r(8, 12, 10, 8, FARBE.holz[1]); s.r(8, 12, 10, 2, FARBE.holz[0]); s.d(13, 17, 2.6, 2.6, FARBE.gold[1]); s.d(13, 17, 1, 1, FARBE.holz[3]); }
+    if (seite) { s.r(5, 12, 4, 7, FARBE.holz[1]); s.r(5, 12, 4, 1, FARBE.holz[0]); }
+    if (!hinten) {
+      s.r(wx, wy + 1, 2, 3, H0); if (vorn) s.r(6, 15, 2, 3, H0);
+      const K = ['#ffb27a', '#c8692e'];
+      s.r(wx + 2, wy, 1, 6, K[1]); s.l(wx + 2, wy, wx, wy - 4, K[0]); s.l(wx + 3, wy, wx + 5, wy - 4, K[0]);
+      s.l(wx, wy - 4, hau ? wx - 3 : wx + 2, wy - 2, '#5a2a1a'); s.l(wx + 5, wy - 4, hau ? wx - 2 : wx + 3, wy - 2, '#5a2a1a');
+      if (!hau) s.r(wx + 2, wy - 3, 2, 2, FARBE.stahl[0]);
+    }
+  } else if (klasse === 'nebeltaenzer') {
+    // Zwei Fächer
+    const faecher = function (x, y, auf, vz) {
+      for (let i = 0; i <= 6; i++) { const w = -Math.PI / 2 + (i / 6 - 0.5) * auf; s.l(x, y, x + Math.cos(w) * 5.6 * vz, y + Math.sin(w) * 6, i % 2 ? Fh : F); }
+      s.p(x, y, FARBE.gold[1]);
+    };
+    if (!hinten) { s.r(wx, wy + 1, 2, 2, H0); if (vorn) s.r(6, 15, 2, 3, H0); }
+    faecher(wx + 2, hau ? 14 : 18, hau ? 3.4 : 2.4, 1);
+    if (!seite) faecher(6, hau ? 13 : 18, hau ? 3.4 : 2.4, 1);
+  } else if (klasse === 'liederfink') {
+    // Die Flöte: quer am Mund, wenn gespielt wird
+    if (hau && !hinten) { s.r(seite ? 14 : 11, 12, 11, 2, FARBE.holz[0]); s.r(seite ? 14 : 11, 13, 11, 1, FARBE.holz[1]); for (let i = 0; i < 4; i++) s.p((seite ? 17 : 14) + i * 2, 12, FARBE.holz[3]); s.r(wx - 1, 13, 2, 2, H0); s.r(wx + 2, 13, 2, 2, H0); }
+    else if (!hinten) { s.r(wx, wy, 2, 2, R[0]); s.r(wx, wy + 2, 2, 2, H0); s.l(wx + 2, 11, wx + 2, 22, FARBE.holz[0]); s.l(wx + 3, 11, wx + 3, 22, FARBE.holz[1]); if (vorn) { s.r(6, 14, 2, 4, R[0]); s.r(6, 17, 2, 2, H0); } }
+    else { s.l(8, 19, 17, 10, FARBE.holz[0]); s.l(8, 20, 17, 11, FARBE.holz[1]); }
   } else {
     const licht = klasse === 'blitzweber' ? [FARBE.gold[0], FARBE.gold[1]] : ['#ffd3ea', '#ff9ccf'];
     const oben = hau ? 5 : 8;
@@ -345,6 +414,7 @@ const LEUTE = {
   bergmann: { rock: ['#8a94a8', '#5c657a'], haar: '#6b4226', hut: 'helm' }
 };
 
+const LEUTE_HUT = {};
 function maleLeute(s, wer, t) {
   const L = LEUTE[wer] || LEUTE.bergmann, H0 = FARBE.haut[0];
   s.r(7, 20, 3, 3, '#4a3a34'); s.r(12, 20, 3, 3, '#4a3a34');
@@ -357,6 +427,7 @@ function maleLeute(s, wer, t) {
   if (L.hut === 'suedwester') { s.r(3, 4, 16, 2, L.rock[1]); s.r(6, 0, 10, 4, L.rock[0]); }
   if (L.hut === 'helm') { s.r(5, 1, 12, 4, FARBE.gold[2]); s.r(6, 0, 10, 2, FARBE.gold[1]); s.r(9, 1, 4, 3, '#fffbe0'); }
   if (L.hut === 'brille') { s.r(5, 3, 12, 2, '#5a3a22'); s.d(8, 4, 2, 1.8, FARBE.eis[2]); s.d(14, 4, 2, 1.8, FARBE.eis[2]); }
+  if (LEUTE_HUT[L.hut]) LEUTE_HUT[L.hut](s, L);
   if (L.hut === 'tuch') { s.r(5, 1, 12, 3, '#ff7aa8'); s.r(16, 3, 3, 5, '#ff7aa8'); }
 }
 function leuteBild(wer, t) {
@@ -449,7 +520,8 @@ function truhenBild(auf) {
     s.r(9, 10, 2, 4, G[1]); s.p(9, 10, G[0]);
   });
 }
-function hebelBild(an) {
+function hebelBild(an, look) {
+  if (look === 'blume') return blumenBild(an);
   return bild('hebel/' + an, 18, 20, function (s) {
     const S = FARBE.stein;
     s.r(4, 13, 10, 5, S[1]); s.r(4, 13, 10, 2, S[0]); s.r(4, 17, 10, 1, S[3]);
@@ -486,6 +558,12 @@ function leuchtfeuerBild(t) {
     maleFlamme(s, 15, 12, t, 1.9);
   });
 }
+/* Was man verteidigt */
+function herzBild(look, t) {
+  if (HERZEN[look]) return bild('herz/' + look + t, HERZEN[look].b, HERZEN[look].h, function (s) { HERZEN[look].malen(s, t); });
+  return look === 'kristallherz' ? kristallherzBild(t) : leuchtfeuerBild(t);
+}
+const HERZEN = {}, LIFTE = {}, TORE = {};
 function kristallherzBild(t) {
   return bild('kristallherz/' + t, 32, 40, function (s) {
     const E = ['#ffffff', '#a8f0ff', '#4fc4f0', '#1f78b8'], y = [0, 1, 2, 1][t];
@@ -502,7 +580,8 @@ function ableiterBild(an) {
     s.d(10, 6, 4, 4, an ? '#fff27a' : M[2]); s.d(9, 5, 1.8, 1.8, an ? '#ffffff' : M[0]); s.r(9, 0, 2, 3, M[1]);
   });
 }
-function liftBild(an, t) {
+function liftBild(an, t, look) {
+  if (LIFTE[look]) return bild('lift/' + look + (t % 4), LIFTE[look].b, LIFTE[look].h, function (s) { LIFTE[look].malen(s, t % 4); });
   return bild('lift/' + an + (an ? t : 0), 28, 20, function (s) {
     s.d(14, 11, 12.5, 7.5, FARBE.stein[2]); s.d(14, 10, 12, 7, FARBE.stein[1]); s.d(14, 10, 9.5, 5.4, an ? '#2f6fae' : FARBE.stein[3]);
     for (let i = 0; i < 14; i++) {
@@ -533,7 +612,9 @@ function gitterBild(farbe) {        // ein Feld eines Gitters
     s.r(0, 5, 16, 2, M[3]); s.r(0, 15, 16, 2, M[3]);
   });
 }
-function torBild(schluessel) {      // ein Feld eines Tors
+function torBild(schluessel, look, landschaft) {      // ein Feld eines Tors
+  const T = TORE[look] || TORE[landschaft];
+  if (T) return bild('tor/' + (TORE[look] ? look : landschaft), 16, 22, T, true);
   return bild('tor/' + (schluessel || ''), 16, 22, function (s) {
     const H = FARBE.holz;
     s.r(0, 0, 16, 22, H[1]); for (let i = 0; i < 4; i++) { s.r(i * 4, 0, 1, 22, H[2]); s.r(i * 4 + 1, 0, 1, 22, H[0]); }
@@ -545,14 +626,23 @@ function torBild(schluessel) {      // ein Feld eines Tors
 /* ============================================================
    BODEN — einmal fürs ganze Level gemalt, 16 Pünktchen pro Feld
    ============================================================ */
+/* Dazu ein paar Eigenschaften:
+     felsSteht:  Felsen stehen als Bild auf dem Gras (sonst sind es Mauern)
+     belag:      'pflaster' | 'erde' | 'blech' | 'schnee' — so sieht »_« aus
+     mauer:      'ziegel' | 'grob' | 'haus' | 'eis' — so sehen Wände von vorn aus
+     blumen:     Farben für »*«
+     innen:      true = Höhle, die Inseln haben keine helle Kante */
 const LANDSCHAFT = {
-  wiese:  { gras: ['#79c452', '#73bd4c', '#8fd663', '#589a3b'], weg: ['#e2c58d', '#d3b277', '#b8945a'], stein: ['#b9bfcc', '#a3aabb', '#878ea2'],
+  wiese:  { felsSteht: true, belag: 'pflaster', blumen: ['#ffffff', '#ffd23f', '#ff8fb8', '#b48cff'],
+             gras: ['#79c452', '#73bd4c', '#8fd663', '#589a3b'], weg: ['#e2c58d', '#d3b277', '#b8945a'], stein: ['#b9bfcc', '#a3aabb', '#878ea2'],
             klippe: ['#a97f52', '#86613c', '#5f432b', '#3d2c20'], wand: ['#9aa2b5', '#7d8599', '#5b6278'], wasser: ['#4fb4e8', '#3f9fd8', '#a8e4ff'],
             himmel: ['#6fb8f0', '#a8d8f8', '#dff1fd'], wolke: '#ffffff' },
-  hoehle: { gras: ['#4c6a62', '#45625b', '#587a70', '#365049'], weg: ['#7a6a5c', '#6e5f52', '#584b41'], stein: ['#5d6484', '#555c7a', '#6b7294'],
+  hoehle: { belag: 'erde', mauer: 'grob', innen: true,
+            gras: ['#4c6a62', '#45625b', '#587a70', '#365049'], weg: ['#7a6a5c', '#6e5f52', '#584b41'], stein: ['#5d6484', '#555c7a', '#6b7294'],
             klippe: ['#3c4060', '#2f3350', '#232640', '#181a2e'], wand: ['#3a3f60', '#2a2e4a', '#1b1e34'], wasser: ['#2f6f9e', '#285f8a', '#7fd0f0'],
             himmel: ['#0c0f22', '#12162e', '#1a1f3c'], wolke: '#3a4270' },
-  feste:  { gras: ['#6d7f8e', '#627384', '#7d909e', '#4f5f6e'], weg: ['#a99fb4', '#9b91a8', '#7f768e'], stein: ['#a39cb8', '#958eab', '#b3adc6'],
+  feste:  { belag: 'pflaster', mauer: 'ziegel',
+            gras: ['#6d7f8e', '#627384', '#7d909e', '#4f5f6e'], weg: ['#a99fb4', '#9b91a8', '#7f768e'], stein: ['#a39cb8', '#958eab', '#b3adc6'],
             klippe: ['#6e6684', '#544d6c', '#3c3653', '#28233c'], wand: ['#7d7596', '#615a7c', '#453f5e'], wasser: ['#4a6fb4', '#4063a4', '#a0c4f0'],
             himmel: ['#2b2850', '#4a4478', '#7a6ea4'], wolke: '#9a90c4' }
 };
@@ -591,7 +681,7 @@ function baueBoden(karte, look) {
   for (let y = 0; y < karte.hoehe; y++) for (let x = 0; x < karte.breite; x++) {
     if (!land(x, y) || F(x, y) === '#') continue;
     const X = x * KACHEL, Y = y * KACHEL, hell = L.gras[2], dunkel = L.gras[3];
-    if (look === 'hoehle') continue;
+    if (L.innen) continue;
     if (!land(x, y - 1)) s.r(X, Y, KACHEL, 1, hell);
     if (!land(x - 1, y)) s.r(X, Y, 1, KACHEL, hell);
     if (!land(x + 1, y)) s.r(X + 15, Y, 1, KACHEL, dunkel);
@@ -614,6 +704,9 @@ function koerner(s, X, Y, x, y, farben, wieviele, n) {
   }
 }
 
+/* Beläge, Mauern und Dächer der fernen Inseln tragen sich in bilder-ferne.js ein */
+const BELAG = {}, MAUERN = {}, DAECHER = {}, BAEUME = {}, STEHENDES = {};
+
 function maleFeld(s, karte, L, look, F, x, y) {
   const f = F(x, y), X = x * KACHEL, Y = y * KACHEL;
   if (f === ' ') return;
@@ -624,7 +717,8 @@ function maleFeld(s, karte, L, look, F, x, y) {
   };
   const stein = function () {
     const S = L.stein;
-    if (look === 'hoehle') { s.r(X, Y, 16, 16, feldZufall(x, y, 6) > 0.5 ? S[0] : S[1]); koerner(s, X, Y, x, y, [S[2], L.klippe[0], S[1]], 7, 20); return; }
+    if (L.belag === 'erde') { s.r(X, Y, 16, 16, feldZufall(x, y, 6) > 0.5 ? S[0] : S[1]); koerner(s, X, Y, x, y, [S[2], L.klippe[0], S[1]], 7, 20); return; }
+    if (BELAG[L.belag]) { BELAG[L.belag](s, L, X, Y, x, y); return; }
     s.r(X, Y, 16, 16, S[1]);
     // Pflastersteine, jede Reihe versetzt
     for (let j = 0; j < 2; j++) for (let i = -1; i < 3; i++) {
@@ -635,13 +729,13 @@ function maleFeld(s, karte, L, look, F, x, y) {
     }
     s.r(X, Y, 16, 1, L.klippe[1]); s.r(X, Y + 8, 16, 1, L.klippe[1]);
   };
-  const grund = function () { if (karte.standard === '_' || look === 'hoehle') stein(); else gras(); };
+  const grund = function () { if (karte.standard === '_') stein(); else gras(); };
 
   switch (f) {
     case '.': gras(); break;
     case '*': {
       gras();
-      const bunt = look === 'wiese' ? ['#ffffff', '#ffd23f', '#ff8fb8', '#b48cff'] : ['#c9f0ff', '#d9b8ff'];
+      const bunt = L.blumen || ['#c9f0ff', '#d9b8ff'];
       for (let i = 0; i < 3; i++) {
         const a = 2 + Math.floor(feldZufall(x, y, 50 + i) * 11), b = 3 + Math.floor(feldZufall(x, y, 60 + i) * 10), c = bunt[Math.floor(feldZufall(x, y, 70 + i) * bunt.length)];
         s.p(X + a, Y + b - 1, c); s.p(X + a - 1, Y + b, c); s.p(X + a + 1, Y + b, c); s.p(X + a, Y + b + 1, c); s.p(X + a, Y + b, '#ffb52e');
@@ -672,13 +766,15 @@ function maleFeld(s, karte, L, look, F, x, y) {
     case '^': grund(); break;            // der Kristall selbst steht als Bild darauf
     case 'T': grund(); break;
     case '#': {
-      if (look === 'wiese') { gras(); break; }
+      if (L.felsSteht) { gras(); break; }
       // Mauer oder Höhlenwand: oben dunkel, vorne eine helle Kante
       const W = L.wand, unten = F(x, y + 1) !== '#' && F(x, y + 1) !== ' ';
-      s.r(X, Y, 16, 16, W[1]); koerner(s, X, Y, x, y, [W[0], W[2], W[2]], look === 'hoehle' ? 5 : 2, 90);
+      s.r(X, Y, 16, 16, W[1]); koerner(s, X, Y, x, y, [W[0], W[2], W[2]], L.mauer === 'grob' ? 5 : 2, 90);
+      if (DAECHER[L.mauer] && !unten) DAECHER[L.mauer](s, L, X, Y, x, y);
       if (unten) {
         s.r(X, Y + 5, 16, 11, W[0]); s.r(X, Y + 5, 16, 1, L.stein[2]); s.r(X, Y + 14, 16, 2, W[2]);
-        if (look === 'feste') { s.r(X, Y + 9, 16, 1, W[1]); s.r(X + 4, Y + 6, 1, 3, W[1]); s.r(X + 12, Y + 6, 1, 3, W[1]); s.r(X + 8, Y + 10, 1, 4, W[1]); s.r(X, Y + 10, 1, 4, W[1]); s.r(X, Y, 5, 5, W[0]); s.r(X + 8, Y, 5, 5, W[0]); }
+        if (MAUERN[L.mauer]) MAUERN[L.mauer](s, L, X, Y, x, y);
+        else if (L.mauer === 'ziegel') { s.r(X, Y + 9, 16, 1, W[1]); s.r(X + 4, Y + 6, 1, 3, W[1]); s.r(X + 12, Y + 6, 1, 3, W[1]); s.r(X + 8, Y + 10, 1, 4, W[1]); s.r(X, Y + 10, 1, 4, W[1]); s.r(X, Y, 5, 5, W[0]); s.r(X + 8, Y, 5, 5, W[0]); }
         else for (let i = 0; i < 16; i += 3) s.r(X + i, Y + 6 + Math.floor(feldZufall(x * 5 + i, y, 4) * 3), 1, 7, W[1]);
       } else {
         if (F(x, y - 1) !== '#') s.r(X, Y, 16, 1, W[0]);
@@ -719,6 +815,7 @@ function brueckenBild(richtung, a, b) {
 
 /* Bäume und Felsen stehen als eigene Bilder da — man kann dahinter laufen */
 function baumBild(look, nr) {
+  if (BAEUME[look]) return bild('baum/' + look + nr, BAEUME[look].b, BAEUME[look].h, function (s) { BAEUME[look].malen(s, nr); });
   return bild('baum/' + look + nr, 30, 38, function (s) {
     const G = look === 'feste' ? ['#8d93c0', '#686d9c', '#474b76', '#30335a'] : FARBE.gruen, H = FARBE.holz;
     s.r(13, 25, 4, 10, H[2]); s.r(13, 25, 2, 10, H[1]); s.r(11, 33, 8, 2, H[2]);
@@ -735,6 +832,7 @@ function felsBild(nr) {
     s.l(12, 12, 15, 17, S[2]); s.r(4, 19, 4, 1, FARBE.gruen[2]); s.r(15, 20, 5, 1, FARBE.gruen[2]);
   });
 }
-function kristallFelsBild(look) {
+function kristallFelsBild(look, nr) {
+  if (STEHENDES[look]) return bild('stehendes/' + look + nr, STEHENDES[look].b, STEHENDES[look].h, function (s) { STEHENDES[look].malen(s, nr); });
   return bild('kristallfels/' + look, 18, 22, function (s) { maleKristall(s, look === 'feste' ? ['#ffffff', '#c9b8ff', '#8f74e8', '#4a3490'] : ['#ffffff', '#a8dcff', '#4f8fe0', '#27488c']); });
 }

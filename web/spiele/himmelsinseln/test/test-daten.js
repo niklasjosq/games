@@ -73,9 +73,9 @@ console.log('\n=== TEST: Stufen und Ausrüstung ===');
 console.log('\n=== TEST: Welche Level sind offen? ===');
 {
   const h = H.neuerHeld();
-  p.gleich(H.LEVEL.map((l) => H.istOffen(h, l.id)), [true, false, false], 'am Anfang nur das erste');
+  p.gleich(H.LEVEL.map((l) => H.istOffen(h, l.id)), H.LEVEL.map((l, i) => i < 1), 'am Anfang nur das erste');
   H.schliesseLevelAb(h, 'windhafen', 2, 500);
-  p.gleich(H.LEVEL.map((l) => H.istOffen(h, l.id)), [true, true, false], 'danach das zweite');
+  p.gleich(H.LEVEL.map((l) => H.istOffen(h, l.id)), H.LEVEL.map((l, i) => i < 2), 'danach das zweite');
   H.schliesseLevelAb(h, 'windhafen', 1, 900);
   p.gleich(h.level.windhafen, { sterne: 2, mal: 2, punkte: 900 }, 'die besten Sterne und Punkte bleiben');
   p.pruefe(!H.istOffen(h, 'gibtsnicht'), 'ein unbekanntes Level ist nie offen');

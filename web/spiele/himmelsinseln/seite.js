@@ -48,12 +48,22 @@ function zeichneLandingPage() {
   zeichneBestenliste('bestenliste');
   maleTitelbild();
 }
-/* Der Sturmfürst bleibt ein Schatten, bis man ihm begegnet ist */
+/* In welchem Level begegnet man einem Wesen zum ersten Mal? */
+function wesenLevel(id) {
+  const kommt = function (typ) { const W = HIMMEL.WESEN[typ]; return typ === id || (W.ruft && W.ruft.typ === id) || (W.teiltSich && W.teiltSich.typ === id); };
+  const l = HIMMEL.LEVEL.find(function (a) {
+    return Object.values(a.legende).some(function (o) { return o.wesen && kommt(o.wesen); }) ||
+           Object.values(a.verteidigungen || {}).some(function (v) { return v.wellen.some(function (w) { return w.some(function (g) { return kommt(g.typ); }); }); });
+  });
+  return l ? l.nr : 1;
+}
+/* Wem man noch nicht begegnet sein kann, der bleibt ein Schatten —
+   die großen Gegner sogar, bis man sie besiegt hat */
 function zeichneLexikon(held) {
   const kasten = $('wesenLexikon');
   kasten.innerHTML = '';
   for (const id of Object.keys(HIMMEL.WESEN)) {
-    const W = HIMMEL.WESEN[id], geheim = W.gross && !(held && HIMMEL.geschaffteLevel(held) >= { boeenriese: 1, gewitterwidder: 2, sturmfuerst: 3 }[id]);
+    const W = HIMMEL.WESEN[id], geschafft = held ? HIMMEL.geschaffteLevel(held) : 0, geheim = wesenLevel(id) > geschafft + (W.gross ? 0 : 1);
     const k = el('div', 'wesenkarte' + (geheim ? ' geheim' : '')), d = el('div');
     k.appendChild(bildLeinwand(wesenBild(id, 0), 3));
     d.appendChild(el('b', '', geheim ? '???' : W.name));
@@ -73,15 +83,20 @@ function zeichneBestenliste(id) {
     ol.appendChild(li);
   });
 }
-/* Ein stilles Bild aus dem ersten Level mit allen vier Helden */
+/* Ein stilles Bild aus dem ersten Level mit allen Helden */
 function maleTitelbild() {
   const c = $('titelbild'), st = c.getContext('2d'), L = HIMMEL.LEVEL[0];
-  const z = HIMMEL.neuesSpiel(L, HIMMEL.KLASSEN_REIHE.map(function (k, i) { return { id: 'h' + i, name: '', avatar: '', held: HIMMEL.neuerHeld(k) }; }), 3);
-  z.helden.forEach(function (h, i) { h.x = 10.5 + i * 1.5; h.y = 27.6 + (i % 2) * 0.7; h.blickX = 0; h.blickY = 1; });
-  const szene = neueSzene(L), a = HIMMEL.ansicht(z);
+  // Ein Abenteuer hat höchstens vier Plätze: also zwei Banden nebeneinander
+  const bande = function (von) {
+    const z = HIMMEL.neuesSpiel(L, HIMMEL.KLASSEN_REIHE.slice(von, von + HIMMEL.MAX_SPIELER).map(function (k, i) { return { id: 'h' + (von + i), name: '', avatar: '', held: HIMMEL.neuerHeld(k) }; }), 3);
+    z.helden.forEach(function (h, i) { h.x = [8.4, 9.8, 13.2, 14.6][i] + (von ? -0.7 : 0) + (von && i > 1 ? 1.4 : 0); h.y = von ? 28.7 : 27.4; h.blickX = 0; h.blickY = 1; });
+    return HIMMEL.ansicht(z);
+  };
+  const szene = neueSzene(L), a = bande(0);
+  a.helden = a.helden.concat(bande(HIMMEL.MAX_SPIELER).helden);
   a.wesen = [];
   st.imageSmoothingEnabled = false;
-  szene.kamera = { x: 8 * FELD - 100, y: 25.6 * FELD - 60, gx: 0, gy: 0 };
+  szene.kamera = { x: 4 * FELD - 100, y: 25.6 * FELD - 60, gx: 0, gy: 0 };
   st.save(); st.beginPath(); st.rect(0, 0, c.width, c.height); st.clip();
   maleHimmel(st, szene, 4);
   st.drawImage(szene.boden, -szene.kamera.x, -szene.kamera.y, szene.boden.width * PIXEL, szene.boden.height * PIXEL);
@@ -177,7 +192,7 @@ function zeigeRede() {
   SEITE.redeBis = performance.now() / 1000 + Math.max(3, 1.8 + r.text.length * 0.055);
   const c = $('redeBild'), st = c.getContext('2d'), L = Object.values(SEITE.level.legende);
   st.clearRect(0, 0, c.width, c.height); st.imageSmoothingEnabled = false;
-  const figur = L.find(function (o) { return o.name === r.wer && LEUTE[o.look]; }), wesen = Object.keys(HIMMEL.WESEN).find(function (id) { return HIMMEL.WESEN[id].name === r.wer; });
+  const figur = L.find(function (o) { return o.name === r.wer && LEUTE[o.look]; }), wesen = r.wer && Object.keys(HIMMEL.WESEN).find(function (id) { const n = HIMMEL.WESEN[id].name; return n.indexOf(r.wer) !== -1 || r.wer.indexOf(n) !== -1; });
   const b = figur ? leuteBild(figur.look, 0) : wesen ? wesenBild(wesen, 0) : null;
   c.classList.toggle('versteckt', !b);
   if (b) { const mal = Math.min(4, Math.floor(c.height / Math.min(b.height, 34))); st.drawImage(b, Math.round((c.width - b.width * mal) / 2), wesen ? 0 : c.height - b.height * mal, b.width * mal, b.height * mal); }
@@ -198,15 +213,21 @@ function tipp(id, text) {
   schreibeSpeicher(SPIEL_ID + '.tipps', SEITE.tipps);
   zeigeHinweis('💡 ' + text, 6);
 }
+function naheBei(ich, art, weite) { return SEITE.szene.karte.objekte.some(function (o) { return o.art === art && Math.hypot(o.x - ich.x, o.y - ich.y) < weite; }); }
 function pruefeTipps(a, ich) {
   const nah = a.wesen.find(function (w) { return !w.schlaeft; });
   if (a.zeit > 5.5) tipp('laufen', 'Tippe auf den Boden, um zu laufen. Gedrückt halten geht auch!');
-  if (a.zeit > 13) tipp('reden', 'Über Orla schwebt ein »!« — geh hin und rede mit ihr.');
+  if (a.zeit > 13) tipp('reden', 'Siehst du ein gelbes »!«? Geh hin — da hat dir jemand etwas zu erzählen.');
   if (nah && Math.hypot(nah.x - ich.x, nah.y - ich.y) < 7) tipp('kampf', 'Ein Sturmwesen! Tippe darauf oder drück ⚔️.');
   if (ich.ko) { if (!SEITE.quelle.allein) tipp('ko', 'K. o.! Stellt sich ein Freund neben dich, stehst du gleich wieder auf.'); return; }
   if (ich.hp < ich.hpMax * 0.4 && ich.traenke > 0) tipp('trank', 'Wenig Herzen? Mit 🧪 trinkst du einen Heiltrank.');
-  if (a.zonen.some(function (z) { return z.art !== 'eis'; })) tipp('kreis', 'Rote Kreise am Boden: Lauf schnell heraus!');
-  if (ich.traegt) tipp('tragen', 'Tippe auf eine Steinplatte, um die Kiste genau darauf abzustellen.');
+  if (a.zonen.some(function (z) { return HIMMEL.EIGENE_ZONEN.indexOf(z.art) === -1; })) tipp('kreis', 'Rote Kreise am Boden: Lauf schnell heraus!');
+  const last = ich.traegt && SEITE.szene.objektNach[ich.traegt];
+  if (last && last.daten.schwer) tipp('tragen', 'Tippe auf eine Steinplatte, um die Kiste genau darauf abzustellen.');
+  if (last && last.daten.look === 'glut') tipp('glut', 'Die Glut hält dich warm und schmilzt Eis. Zum Kämpfen stellst du sie ab.');
+  if (ich.warm !== undefined && ich.warm < 0.5) tipp('kaelte', 'Dir wird kalt! In den orangen Kreisen am Feuer wird dir wieder warm.');
+  if (naheBei(ich, 'spiegel', 4)) tipp('spiegel', 'Tippe auf einen Spiegel, um ihn zu drehen — dann läuft das Licht um die andere Ecke.');
+  if (SEITE.level.kaelte === undefined && a.begleiter.some(function (b) { return b.held === ich.id; })) tipp('begleiter', 'Dein Helfer kämpft von allein. Der Ring über ihm zeigt, wie lange er noch bleibt.');
 }
 
 /* Ereignisse, die nicht (nur) auf der Leinwand passieren */
@@ -232,7 +253,17 @@ function seitenEreignis(e, ich) {
       const neu = K.faehigkeiten.map(function (f) { return HIMMEL.FAEHIGKEITEN[f]; }).find(function (f) { return f.ab === e.stufe; });
       zeigeHinweis('⬆️ Stufe ' + e.stufe + '!' + (neu ? ' Neu: ' + neu.symbol + ' ' + neu.name : ' Du bist stärker geworden.'), 5);
     } break;
-    case 'phase': tipp('ableiter', 'Sein Schild hält alles ab. Ladet alle Blitzableiter gleichzeitig auf!'); break;
+    case 'phase': {
+      const w = SEITE.ansicht.wesen.find(function (k) { return k.id === e.wesen; });
+      if (w && HIMMEL.WESEN[w.typ].schmilzt) tipp('kette', 'Die Eiskette hält alles ab. Tragt die Glut ganz nah an den Drachen!');
+      else tipp('ableiter', 'Sein Schild hält alles ab. Ladet alle Blitzableiter gleichzeitig auf!');
+      break;
+    }
+    case 'folgt': if (e.held === ich) {
+      const D = SEITE.szene.objektNach[e.id].daten;
+      zeigeHinweis(D.name + ' läuft dir jetzt nach. ' + (D.look === 'welpe' ? 'Bring ihn in seinen Korb!' : 'Bring es ins Nest!'), 4);
+    } break;
+    case 'friert': zeigeHinweis('🥶 Brrr! Schnell ans nächste Feuer!', 3); break;
   }
 }
 
@@ -318,6 +349,9 @@ function aktualisiereHud(a, ich) {
   $('hudLeben').parentNode.classList.toggle('wenig', ich.hp / ich.hpMax < 0.35);
   setzeText('hudLebenText', ich.ko ? 'k. o.' : ich.hp + ' / ' + ich.hpMax);
   setzeBreite('hudEp', HIMMEL.stufenAnteil(ich.ep));
+  $('warmBalken').classList.toggle('versteckt', ich.warm === undefined);
+  $('hudTeam').classList.toggle('tiefer', ich.warm !== undefined);
+  if (ich.warm !== undefined) { setzeBreite('hudWarm', ich.warm); $('warmBalken').classList.toggle('kalt', ich.warm < 0.35); }
   setzeText('hudGold', ich.gold);
   setzeText('hudPunkte', a.punkte);
   setzeText('hudSchluessel', (a.schluessel.length ? '🔑' : '') + a.schluessel.map(function (s) { return { rot: '🔴', blau: '🔵', gruen: '🟢' }[s]; }).join(''));

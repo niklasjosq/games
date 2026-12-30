@@ -17,6 +17,8 @@
   function abstand(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   H.abstand = abstand;
   H.LAMPEN_LICHT = LAMPEN_LICHT;
+  /* Diese Zonen sind von uns — da muss kein Held weglaufen */
+  H.EIGENE_ZONEN = Object.freeze(['eis', 'kapsel']);
 
   H.melde = function (z, art, daten) {
     const e = daten || {};
@@ -56,9 +58,24 @@
 
   function mut(z) { return Math.min(H.MUT_MAX, z.rueckschlaege); }
 
+  /* So hart trifft ein Held gerade (das Mutlied macht alle stärker) */
+  H.kraft = function (z, h) { return h.werte.schaden * (z.zeit < h.mutBis ? h.mutWert : 1); };
+  /* Wer im Nebel verschwunden ist, den sehen die Wesen nicht */
+  H.zuSehen = function (z, h) { return H.wach(h) && z.zeit >= h.tarnBis; };
+  function fliegt(w) { return !!w.tut && w.tut.art === 'fliegt'; }
+
+  /* Kurz außer Gefecht. Große Wesen schütteln das schneller ab. */
+  H.betaeube = function (z, w, dauer) {
+    if (w.hp <= 0 || w.schild || fliegt(w)) return;
+    const gross = H.WESEN[w.typ].gross;
+    w.benommenBis = Math.max(w.benommenBis, z.zeit + dauer * (gross ? 0.35 : 1));
+    if (w.tut && !gross) w.tut = null;
+    w.weg = [];
+  };
+
   /* held darf null sein (z. B. Blitzableiter). opt.magie: geht durch Panzer */
   H.schadeWesen = function (z, w, menge, held, opt) {
-    if (w.hp <= 0) return;
+    if (w.hp <= 0 || fliegt(w)) return;
     const D = H.WESEN[w.typ];
     if (w.schild) {
       H.melde(z, 'abgeprallt', { x: auf1(w.x), y: auf1(w.y), grund: 'schild' });
@@ -72,6 +89,7 @@
       const dx = held.x - w.x, dy = held.y - w.y, n = Math.hypot(dx, dy) || 1;
       if ((dx * w.bx + dy * w.by) / n > 0.1) { faktor *= D.panzerVorn; grund = 'panzer'; }
     }
+    if (D.nurImStrahl && z.zeit >= w.weichBis) { faktor *= D.nurImStrahl; grund = 'rost'; }
     if (z.zeit < w.benommenBis) faktor *= D.faktor || (D.ansturm && D.ansturm.faktor) || 1.2;
     const wert = Math.max(1, Math.round(menge * faktor * (1 + H.MUT_WERT * mut(z))));
     w.hp -= wert;
@@ -111,6 +129,7 @@
     H.legeBeute(z, 'gold', w.x, w.y, Math.max(1, Math.round(D.gold * z.lohn)));
     if (!D.gross && H.wuerfel(z) < 0.12) H.legeBeute(z, 'herz', w.x, w.y, 25);
     if (D.gross) H.legeBeute(z, 'herz', w.x, w.y, 60);
+    if (D.platzt) warnZone(z, w.x, w.y, D.platzt.radius, D.platzt.warnung, D.platzt.schaden, 'knall');
     if (D.teiltSich) {
       for (let i = 0; i < D.teiltSich.anzahl; i++) {
         const dx = (i - (D.teiltSich.anzahl - 1) / 2) * 0.7;
@@ -123,7 +142,8 @@
     z.besiegtZaehler[w.gruppe]++;
   }
 
-  H.schadeHeld = function (z, h, menge) {
+  /* kuehlt: so viele Sekunden läuft er danach langsamer */
+  H.schadeHeld = function (z, h, menge, kuehlt) {
     if (!H.wach(h) || z.zeit < h.unverwundbarBis || z.status !== 'laeuft') return;
     let wert = menge * z.schwer.schaden * z.wesenSchaden * H.TEAM_SCHADEN[z.team] * (1 - H.MUT_WERT * mut(z)) * (1 - h.werte.ruestung);
     if (z.zeit < h.schutzBis) wert *= h.schutzWert;
@@ -135,6 +155,7 @@
       wert -= weg;
       if (wert <= 0) { H.melde(z, 'abgeprallt', { x: auf1(h.x), y: auf1(h.y), grund: 'schutz' }); return; }
     }
+    if (kuehlt) h.kaltBis = Math.max(h.kaltBis, z.zeit + kuehlt);
     h.hp -= wert;
     H.melde(z, 'autsch', { x: auf1(h.x), y: auf1(h.y), wert: wert, held: h.id });
     if (h.hp <= 0) {
@@ -153,7 +174,8 @@
     const wert = Math.min(h.hpMax - h.hp, Math.round(menge));
     if (wert <= 0) return 0;
     h.hp += wert;
-    H.melde(z, 'heilung', { x: auf1(h.x), y: auf1(h.y), wert: wert, held: h.id });
+    // Kälte nimmt auch halbe Herzen — angezeigt werden nur ganze
+    H.melde(z, 'heilung', { x: auf1(h.x), y: auf1(h.y), wert: Math.round(wert), held: h.id });
     return wert;
   };
 
@@ -196,14 +218,14 @@
      ============================================================ */
 
   function kannTreffen(z, h, w, reichweite) {
-    return w.hp > 0 && abstand(h, w) <= reichweite + (H.WESEN[w.typ].gross ? 0.6 : 0) &&
+    return w.hp > 0 && !fliegt(w) && abstand(h, w) <= reichweite + (H.WESEN[w.typ].gross ? 0.6 : 0) &&
            H.sichtFrei(z.karte, h.x, h.y, w.x, w.y);
   }
 
   H.naechstesWesen = function (z, x, y, radius, nurWache) {
     let bestes = null, weite = radius;
     for (const w of z.wesen) {
-      if (w.hp <= 0 || (nurWache && !w.wach)) continue;
+      if (w.hp <= 0 || fliegt(w) || (nurWache && !w.wach)) continue;
       const d = Math.hypot(w.x - x, w.y - y);
       if (d < weite && H.sichtFrei(z.karte, x, y, w.x, w.y)) { bestes = w; weite = d; }
     }
@@ -232,17 +254,21 @@
     if (z.zeit < h.angriffAb) return true;
     h.angriffAb = z.zeit + A.takt;
     h.schlagBis = z.zeit + 0.25;
+    let kraft = H.kraft(z, h);
+    if (z.zeit < h.tarnBis) { kraft *= h.tarnWert; h.tarnBis = 0; H.melde(z, 'ausdemnebel', { held: h.id, x: auf1(w.x), y: auf1(w.y) }); }
     if (A.art === 'nah') {
       H.melde(z, 'hieb', { held: h.id, x: auf1(w.x), y: auf1(w.y) });
-      H.schadeWesen(z, w, h.werte.schaden, h, { magie: A.magie });
+      H.schadeWesen(z, w, kraft, h, { magie: A.magie });
     } else {
-      schiesse(z, h, w, h.werte.schaden, A.geschoss, A.magie);
+      schiesse(z, h, w, kraft, A.geschoss, A.magie);
     }
     return true;
   };
 
-  function schiesse(z, h, w, schaden, art, magie) {
-    z.schuesse.push({ id: z.naechsteId++, art: art, x: h.x, y: h.y - 0.2, ziel: w.id, zx: w.x, zy: w.y,
+  /* von: wo der Schuss losfliegt (sonst beim Helden) */
+  function schiesse(z, h, w, schaden, art, magie, von) {
+    const v = von || h;
+    z.schuesse.push({ id: z.naechsteId++, art: art, x: v.x, y: v.y - 0.2, ziel: w.id, zx: w.x, zy: w.y,
                       schaden: schaden, held: h.id, magie: !!magie, tempo: 13 });
     H.melde(z, 'schuss', { geschoss: art, held: h.id });
   }
@@ -291,7 +317,7 @@
         H.wecke(z, w);
         w.spottVon = h.id;
         w.spottBis = z.zeit + F.dauer * stark;
-        H.schadeWesen(z, w, h.werte.schaden * F.faktor * stark, h, { magie: true });
+        H.schadeWesen(z, w, H.kraft(z, h) * F.faktor * stark, h, { magie: true });
       }
       return true;
     },
@@ -300,7 +326,7 @@
       if (nah.length === 0) return false;
       const lieber = h.ziel && h.ziel.art === 'wesen' ? h.ziel.id : null;
       nah.sort(function (a, b) { return (b.id === lieber) - (a.id === lieber) || abstand(a, h) - abstand(b, h); });
-      for (let i = 0; i < F.anzahl; i++) schiesse(z, h, nah[i % nah.length], h.werte.schaden * F.faktor * stark, 'pfeil', false);
+      for (let i = 0; i < F.anzahl; i++) schiesse(z, h, nah[i % nah.length], H.kraft(z, h) * F.faktor * stark, 'pfeil', false);
       return true;
     },
     sprung: function (z, h, F, stark, x, y) {
@@ -332,7 +358,7 @@
       let w = lieber && kannTreffen(z, h, lieber, F.radius) ? lieber : H.naechstesWesen(z, h.x, h.y, F.radius, false);
       if (!w) return false;
       const getroffen = [], punkte = [[auf1(h.x), auf1(h.y)]];
-      let staerke = h.werte.schaden * F.faktor * stark;
+      let staerke = H.kraft(z, h) * F.faktor * stark;
       while (w && getroffen.length < F.anzahl) {
         getroffen.push(w.id);
         punkte.push([auf1(w.x), auf1(w.y)]);
@@ -360,7 +386,7 @@
       const d = Math.hypot(zx - h.x, zy - h.y);
       if (d > F.weite) { zx = h.x + (zx - h.x) / d * F.weite; zy = h.y + (zy - h.y) / d * F.weite; }
       z.zonen.push({ id: z.naechsteId++, art: 'eis', x: zx, y: zy, r: F.radius, von: z.zeit, bis: z.zeit + F.dauer * stark,
-                     schaden: h.werte.schaden * F.faktor * stark, held: h.id, naechster: z.zeit });
+                     schaden: H.kraft(z, h) * F.faktor * stark, held: h.id, naechster: z.zeit });
       return true;
     },
     heilung: function (z, h, F, stark) {
@@ -373,6 +399,66 @@
         f.schild = Math.round(F.wert * h.werte.heilung * stark);
         f.schildBis = z.zeit + F.dauer;
       }
+      return true;
+    },
+    begleiter: function (z, h, F, stark) {
+      // Immer nur einer: ein neuer Turm löst den alten ab
+      z.begleiter = z.begleiter.filter(function (b) { return b.held !== h.id; });
+      let x = h.x, y = h.y;
+      if (H.HELFER[F.helfer].tempo === 0) {
+        const n = Math.hypot(h.blickX, h.blickY) || 1, vx = h.x + h.blickX / n * 0.9, vy = h.y + h.blickY / n * 0.9;
+        if (H.passt(z.karte, vx, vy)) { x = vx; y = vy; }
+      }
+      z.begleiter.push({ id: z.naechsteId++, art: F.helfer, x: x, y: y, held: h.id, faktor: F.faktor * stark, seit: z.zeit,
+                         bis: z.zeit + F.dauer * stark, angriffAb: z.zeit + 0.4, schlagBis: 0 });
+      return true;
+    },
+    sturz: function (z, h, F, stark) {
+      const lieber = h.ziel && h.ziel.art === 'wesen' ? nachId(z.wesen, h.ziel.id) : null;
+      const w = lieber && kannTreffen(z, h, lieber, F.radius) ? lieber : H.naechstesWesen(z, h.x, h.y, F.radius, false);
+      if (!w) return false;
+      H.melde(z, 'sturz', { x: auf1(w.x), y: auf1(w.y), held: h.id });
+      H.schadeWesen(z, w, H.kraft(z, h) * F.faktor * stark, h, { magie: true });
+      H.betaeube(z, w, F.dauer * stark);
+      return true;
+    },
+    bombe: function (z, h, F, stark, x, y) {
+      let zx = x, zy = y;
+      if (x === null) {
+        const w = (h.ziel && h.ziel.art === 'wesen' && nachId(z.wesen, h.ziel.id)) || H.naechstesWesen(z, h.x, h.y, F.weite, false);
+        if (!w) return false;
+        zx = w.x; zy = w.y;
+      }
+      const d = Math.hypot(zx - h.x, zy - h.y);
+      if (d > F.weite) { zx = h.x + (zx - h.x) / d * F.weite; zy = h.y + (zy - h.y) / d * F.weite; }
+      z.zonen.push({ id: z.naechsteId++, art: 'kapsel', x: zx, y: zy, r: F.radius, von: z.zeit, bis: z.zeit + F.dauer,
+                     schaden: H.kraft(z, h) * F.faktor * stark, held: h.id, benommen: F.benommen * stark });
+      return true;
+    },
+    wirbel: function (z, h, F, stark) {
+      const nah = wesenUm(z, h.x, h.y, F.radius + 0.3).filter(function (w) { return H.sichtFrei(z.karte, h.x, h.y, w.x, w.y); });
+      if (nah.length === 0) return false;
+      for (const w of nah) {
+        H.schadeWesen(z, w, H.kraft(z, h) * F.faktor * stark, h);
+        if (w.hp <= 0 || H.WESEN[w.typ].gross || H.WESEN[w.typ].tempo === 0) continue;
+        const d = abstand(h, w) || 1, nx = w.x + (w.x - h.x) / d * F.schub, ny = w.y + (w.y - h.y) / d * F.schub;
+        if (H.geradeFrei(z.karte, w.x, w.y, nx, ny)) { w.x = nx; w.y = ny; }
+      }
+      return true;
+    },
+    tarnung: function (z, h, F, stark) {
+      h.tarnBis = z.zeit + F.dauer * stark;
+      h.tarnWert = F.faktor;
+      return true;
+    },
+    staerke: function (z, h, F, stark) {
+      for (const f of freunde(z, h, F.radius)) { f.mutBis = z.zeit + F.dauer * stark; f.mutWert = F.wert; }
+      return true;
+    },
+    schlaf: function (z, h, F, stark) {
+      const nah = wesenUm(z, h.x, h.y, F.radius);
+      if (nah.length === 0) return false;
+      for (const w of nah) { H.wecke(z, w); H.betaeube(z, w, F.dauer * stark); }
       return true;
     }
   };
@@ -394,12 +480,37 @@
   };
 
   /* ============================================================
+     HELFER — der Falke fliegt hin und pickt, der Turm steht und schießt
+     ============================================================ */
+  H.rechneBegleiter = function (z, dt) {
+    for (const b of z.begleiter) {
+      const D = H.HELFER[b.art], h = nachId(z.helden, b.held);
+      if (!h || !h.da || z.zeit >= b.bis) { b.weg = true; H.melde(z, 'helferweg', { x: auf1(b.x), y: auf1(b.y), was: b.art }); continue; }
+      const w = H.naechstesWesen(z, b.x, b.y, D.sicht, true) || (D.tempo ? H.naechstesWesen(z, h.x, h.y, D.sicht, true) : null);
+      const nah = w && abstand(b, w) <= D.reichweite + (H.WESEN[w.typ].gross ? 0.5 : 0);
+      if (D.tempo && !nah) {
+        // Ohne Ziel kreist er über seinem Kind
+        const k = z.zeit * 1.6, zx = w ? w.x : h.x + Math.cos(k) * 1.3, zy = w ? w.y : h.y - 0.4 + Math.sin(k) * 0.9;
+        const d = Math.hypot(zx - b.x, zy - b.y), weit = Math.min(d, D.tempo * dt);
+        if (d > 0.01) { b.x += (zx - b.x) / d * weit; b.y += (zy - b.y) / d * weit; }
+      }
+      if (!nah || z.zeit < b.angriffAb) continue;
+      b.angriffAb = z.zeit + D.takt;
+      b.schlagBis = z.zeit + 0.25;
+      const kraft = H.kraft(z, h) * b.faktor;
+      if (D.geschoss) schiesse(z, h, w, kraft, D.geschoss, true, b);
+      else { H.melde(z, 'pick', { x: auf1(w.x), y: auf1(w.y) }); H.schadeWesen(z, w, kraft, h, { magie: true }); }
+    }
+    z.begleiter = z.begleiter.filter(function (b) { return !b.weg; });
+  };
+
+  /* ============================================================
      ZONEN — Warnkreise (Hagel, Stampfer) und die Eiswolke
      Eine Warnzone schlägt genau einmal ein, wenn ihre Zeit um ist:
      wer dann noch drinsteht, bekommt etwas ab.
      ============================================================ */
-  function warnZone(z, x, y, r, warnung, schaden, art) {
-    z.zonen.push({ id: z.naechsteId++, art: art, x: x, y: y, r: r, von: z.zeit, bis: z.zeit + warnung, schaden: schaden });
+  function warnZone(z, x, y, r, warnung, schaden, art, kuehlt) {
+    z.zonen.push({ id: z.naechsteId++, art: art, x: x, y: y, r: r, von: z.zeit, bis: z.zeit + warnung, schaden: schaden, kuehlt: kuehlt || 0 });
   }
 
   H.rechneZonen = function (z) {
@@ -410,9 +521,16 @@
           if (z.zeit >= zone.naechster) H.schadeWesen(z, w, zone.schaden, nachId(z.helden, zone.held), { magie: true });
         }
         if (z.zeit >= zone.naechster) zone.naechster = z.zeit + 1;
+      } else if (zone.art === 'kapsel') {
+        if (z.zeit < zone.bis) continue;
+        H.melde(z, 'einschlag', { x: auf1(zone.x), y: auf1(zone.y), r: zone.r, zone: 'kapsel' });
+        for (const w of wesenUm(z, zone.x, zone.y, zone.r + 0.2)) {
+          H.schadeWesen(z, w, zone.schaden, nachId(z.helden, zone.held), { magie: true });
+          H.betaeube(z, w, zone.benommen);
+        }
       } else if (z.zeit >= zone.bis) {
         H.melde(z, 'einschlag', { x: auf1(zone.x), y: auf1(zone.y), r: zone.r, zone: zone.art });
-        for (const h of z.helden) if (Math.hypot(h.x - zone.x, h.y - zone.y) <= zone.r + 0.15) H.schadeHeld(z, h, zone.schaden);
+        for (const h of z.helden) if (Math.hypot(h.x - zone.x, h.y - zone.y) <= zone.r + 0.15) H.schadeHeld(z, h, zone.schaden, zone.kuehlt);
         for (const o of z.objekte) {
           if (o.art === 'herz' && o.hp > 0 && Math.hypot(o.x - zone.x, o.y - zone.y) <= zone.r + 0.6) H.schadeHerz(z, o, zone.schaden * 0.7);
         }
@@ -434,7 +552,7 @@
       bx: 0, by: 1,                    // wohin es schaut
       weg: [], wegAb: 0, angriffAb: 0, stossAb: 0, hagelAb: 0,
       benommenBis: 0, langsamBis: 0, offenBis: 0, schlagBis: 0,
-      spottVon: null, spottBis: 0, heimweg: false, tut: null
+      spottVon: null, spottBis: 0, heimweg: false, tut: null, weichBis: 0, rufAb: 0, flugAb: 0, schmelz: 0
     };
     if (D.phasen) { w.phase = 0; w.schild = true; }
     z.wesen.push(w);
@@ -449,6 +567,9 @@
     if (D.stoss) w.stossAb = z.zeit + D.stoss.alle * 0.6;
     if (D.ansturm) w.stossAb = z.zeit + 1.5;
     if (D.hagel) w.hagelAb = z.zeit + 2;
+    if (D.atem) w.hagelAb = z.zeit + 2.5;
+    if (D.ruft) w.rufAb = z.zeit + D.ruft.alle * 0.7;
+    if (D.flug) w.flugAb = z.zeit + D.flug.alle * 0.6;
     H.melde(z, 'wach', { wesen: w.id, typ: w.typ, x: auf1(w.x), y: auf1(w.y) });
     for (const a of z.wesen) {
       if (!a.wach && a.hp > 0 && a.gruppe === w.gruppe && abstand(a, w) <= WECK_KREIS) H.wecke(z, a);
@@ -474,11 +595,11 @@
   function suchZiel(z, w) {
     if (z.zeit < w.spottBis) {
       const h = nachId(z.helden, w.spottVon);
-      if (h && H.wach(h)) return h;
+      if (h && H.zuSehen(z, h)) return h;
     }
     let ziel = null, weite = Infinity;
     for (const h of z.helden) {
-      if (!H.wach(h)) continue;
+      if (!H.zuSehen(z, h)) continue;
       const d = abstand(h, w);
       if (d < weite) { ziel = h; weite = d; }
     }
@@ -539,7 +660,25 @@
     if (D.offenNachSchlag) w.offenBis = z.zeit + D.offenNachSchlag;
     H.melde(z, 'biss', { x: auf1(ziel.x), y: auf1(ziel.y), typ: w.typ });
     if (ziel.art === 'herz') H.schadeHerz(z, ziel, D.schaden);
-    else H.schadeHeld(z, ziel, D.schaden);
+    else H.schadeHeld(z, ziel, D.schaden, D.kuehlt);
+  }
+
+  /* Verstärkung holen — aber nie mehr als »hoechstens« gleichzeitig */
+  function rufe(z, w, D) {
+    if (!D.ruft || z.zeit < w.rufAb) return;
+    w.rufAb = z.zeit + D.ruft.alle;
+    const gruppe = 'gerufen:' + w.id;
+    const da = z.wesen.filter(function (a) { return a.hp > 0 && a.gruppe === gruppe; }).length;
+    const n = Math.min(D.ruft.hoechstens - da, Math.round(D.ruft.anzahl * (H.TEAM_ANZAHL[z.team] || 1)));
+    for (let i = 0; i < n; i++) {
+      const wi = H.wuerfel(z) * 6.28;
+      let x = w.x, y = w.y;
+      for (const weit of [2.4, 1.7, 1.1]) if (H.passt(z.karte, w.x + Math.cos(wi) * weit, w.y + Math.sin(wi) * weit)) { x = w.x + Math.cos(wi) * weit; y = w.y + Math.sin(wi) * weit; break; }
+      const neu = H.neuesWesen(z, D.ruft.typ, x, y, gruppe);
+      H.melde(z, 'erscheint', { x: auf1(x), y: auf1(y), typ: D.ruft.typ });
+      H.wecke(z, neu);
+    }
+    if (n > 0) H.melde(z, 'ruft', { x: auf1(w.x), y: auf1(w.y) });
   }
 
   /* Ein Kreis um sich herum, dann BUMM (Böenriese, Sturmfürst) */
@@ -556,6 +695,7 @@
 
   const VERHALTEN = {
     nah: function (z, w, D, ziel, tempo, dt) {
+      rufe(z, w, D);
       if (stampfe(z, w, D)) return;
       const reichweite = D.reichweite + (ziel.art === 'herz' ? 0.6 : 0);
       if (abstand(w, ziel) <= reichweite) {
@@ -574,7 +714,7 @@
         w.angriffAb = z.zeit + D.takt;
         w.schlagBis = z.zeit + 0.4;
         w.weg = [];
-        warnZone(z, ziel.x, ziel.y, D.wurf.radius, D.wurf.warnung, D.schaden, 'hagel');
+        warnZone(z, ziel.x, ziel.y, D.wurf.radius, D.wurf.warnung, D.schaden, D.wurf.art || 'hagel', D.kuehlt);
         H.melde(z, 'wurf', { x: auf1(w.x), y: auf1(w.y), zx: auf1(ziel.x), zy: auf1(ziel.y), dauer: D.wurf.warnung });
       } else if (!sieht) {
         laufeZu(z, w, ziel.x, ziel.y, tempo, dt);
@@ -648,7 +788,75 @@
         return;
       }
       VERHALTEN.nah(z, w, D, ziel, tempo, dt);
+    },
+    drache: function (z, w, D, ziel, tempo, dt) {
+      if (z.zeit >= w.flugAb) {          // auf und davon — er landet dort, wo jemand steht
+        w.flugAb = z.zeit + D.flug.alle;
+        w.weg = [];
+        w.tut = { art: 'fliegt', bis: z.zeit + D.flug.dauer, zx: ziel.x, zy: ziel.y, landet: false };
+        H.melde(z, 'fliegtauf', { x: auf1(w.x), y: auf1(w.y) });
+        return;
+      }
+      if (z.zeit >= w.hagelAb && abstand(w, ziel) < 8) {
+        // Der Atem: ein Streifen aus Kreisen, der nach vorn breiter wird
+        w.hagelAb = z.zeit + D.atem.alle * (w.schild ? 1 : 1.3);
+        schaueZu(w, ziel);
+        w.weg = [];
+        w.schlagBis = z.zeit + D.atem.warnung + 0.3;
+        [[1.7, 0.9], [3.2, 1.15], [4.9, 1.4], [6.8, 1.65]].forEach(function (k, i) {
+          warnZone(z, w.x + w.bx * k[0], w.y + w.by * k[0], k[1], D.atem.warnung + i * 0.12, D.atem.schaden, 'frost', D.kuehlt);
+        });
+        w.tut = { art: 'atmet', bis: z.zeit + D.atem.warnung + 0.4 };
+        H.melde(z, 'atmet', { x: auf1(w.x), y: auf1(w.y) });
+        return;
+      }
+      if (w.schild && Math.hypot(w.heimX - w.x, w.heimY - w.y) > 6) { laufeZu(z, w, w.heimX, w.heimY, tempo, dt); return; }
+      VERHALTEN.nah(z, w, D, ziel, tempo, dt);
     }
+  };
+
+  /* In der Luft: erst schweben, dann fallen — mit großem Warnkreis darunter */
+  function fliegeWeiter(z, w, D, dt) {
+    const T = w.tut, F = D.flug;
+    if (!T.landet) {
+      const wer = z.helden.filter(function (h) { return H.zuSehen(z, h); });
+      let ziel = null, weite = Infinity;
+      for (const h of wer) { const d = Math.hypot(h.x - w.heimX, h.y - w.heimY); if (d < weite) { ziel = h; weite = d; } }
+      if (ziel && weite < 13 && H.passt(z.karte, ziel.x, ziel.y)) { T.zx = ziel.x; T.zy = ziel.y; }
+      if (z.zeit >= T.bis - F.warnung) {
+        T.landet = true;
+        warnZone(z, T.zx, T.zy, F.radius, F.warnung, F.schaden, 'stoss', D.kuehlt);
+      }
+    }
+    const d = Math.hypot(T.zx - w.x, T.zy - w.y), weit = Math.min(d, 7 * dt);
+    if (d > 0.05) { w.x += (T.zx - w.x) / d * weit; w.y += (T.zy - w.y) / d * weit; }
+    if (z.zeit < T.bis) return;
+    if (!H.passt(z.karte, w.x, w.y)) { w.x = T.zx; w.y = T.zy; }
+    w.tut = null;
+    w.stossAb = z.zeit + 2;
+    H.melde(z, 'landet', { x: auf1(w.x), y: auf1(w.y) });
+  }
+
+  /* Glut in der Nähe schmilzt die Eiskette. Danach ist die Glut verbraucht
+     und liegt wieder dort, wo sie herkam. */
+  function schmelze(z, w, D, dt) {
+    if (!D.schmilzt || !w.schild || fliegt(w)) return;
+    const glut = z.objekte.find(function (o) { return o.art === 'tragbar' && o.daten.licht && Math.hypot(o.x - w.x, o.y - w.y) <= D.schmilzt.radius; });
+    w.schmelz = glut ? w.schmelz + dt : Math.max(0, w.schmelz - dt);
+    if (w.schmelz < D.schmilzt.dauer) return;
+    w.schmelz = 0;
+    H.brichSchild(z, w, [[glut.x, glut.y]]);
+    if (glut.traeger) { const h = nachId(z.helden, glut.traeger); if (h) h.traegt = null; glut.traeger = null; }
+    glut.x = glut.heimX; glut.y = glut.heimY;
+    H.melde(z, 'verglueht', { id: glut.id, x: glut.x, y: glut.y });
+  }
+
+  H.brichSchild = function (z, w, von) {
+    w.schild = false;
+    w.tut = null;
+    w.weg = [];
+    w.benommenBis = z.zeit + (H.WESEN[w.typ].benommen || 3);
+    H.melde(z, 'schildbricht', { wesen: w.id, x: w.x, y: w.y, von: von });
   };
   H.VERHALTEN = Object.freeze(Object.keys(VERHALTEN));
 
@@ -660,7 +868,7 @@
       const D = H.WESEN[w.typ];
       if (!w.wach) {
         for (const h of z.helden) {
-          if (H.wach(h) && abstand(h, w) <= w.sicht && H.sichtFrei(z.karte, w.x, w.y, h.x, h.y)) { H.wecke(z, w); break; }
+          if (H.zuSehen(z, h) && abstand(h, w) <= w.sicht && H.sichtFrei(z.karte, w.x, w.y, h.x, h.y)) { H.wecke(z, w); break; }
         }
         if (!w.wach) continue;
       }
@@ -671,8 +879,14 @@
         if (Math.hypot(w.heimX - w.x, w.heimY - w.y) < 0.6) { w.heimweg = false; w.wach = false; w.weg = []; }
         continue;
       }
+      if (D.nurImStrahl && H.imStrahl(z, w.x, w.y, 0.9)) {
+        if (z.zeit >= w.weichBis) H.melde(z, 'weich', { wesen: w.id, x: auf1(w.x), y: auf1(w.y) });
+        w.weichBis = z.zeit + D.weich;
+      }
+      if (fliegt(w)) { fliegeWeiter(z, w, D, dt); continue; }
+      schmelze(z, w, D, dt);
       if (z.zeit < w.benommenBis || !jemandDa) continue;
-      if (w.tut && w.tut.art === 'stampft') {
+      if (w.tut && (w.tut.art === 'stampft' || w.tut.art === 'atmet')) {
         if (z.zeit >= w.tut.bis) w.tut = null;
         continue;
       }

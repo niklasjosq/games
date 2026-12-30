@@ -12,9 +12,10 @@
      folge:   [ids]     in genau dieser Reihenfolge umgelegt
      runen:   {id: n}   jeder Runenstein zeigt sein richtiges Zeichen
      feuer:   [ids]     alle angezündet
+     strahl:  [ids]     auf jedes dieser Kristallaugen fällt ein Lichtstrahl
      zaehler: {schluessel: n}   so oft ist etwas passiert:
               fund:<was>  gebiet:<id>  verteidigt:<id>  besiegt:<gruppe>
-              gerettet  merker:<name>  truhe
+              gerettet  merker:<name>  truhe  feuer  gebracht:<was>
      quest:   id        diese Aufgabe ist erledigt
 
    AKTIONEN (dann):
@@ -29,6 +30,12 @@
 
    Mit »waehrend: true« gilt ein Auslöser nur, SOLANGE die Bedingung
    stimmt: das Tor geht wieder zu, wenn jemand von der Platte geht.
+
+   Dinge, die von allein etwas tun:
+     folger   läuft dem nach, der ihn findet, bis zu seinem »ziel« (Küken → Nest)
+     strahler schickt Licht geradeaus; ein spiegel lenkt es um die Ecke
+     hebel mit »dauer«: springt nach so vielen Sekunden wieder zurück
+     tor mit »schmilzt«: geht auf, wenn eine Glut (tragbar mit licht) davor ist
    ============================================================ */
 
 (function (H) {
@@ -38,6 +45,11 @@
   const AUFHEBEN = 0.8;             // Fundstücke hebt man im Vorbeigehen auf
   const MAGNET = 1.3;               // Gold und Herzen fliegen einem ein Stück entgegen
   const BEUTE_LIEGT = 25;           // danach sammelt sich Beute von selbst ein
+  const FOLGER_TEMPO = 4.6;
+  const NEST_WEITE = 2.4;           // so nah ans Ziel, dann ist ein Folger zu Hause
+  const GLUT_WEITE = 2;             // so nah muss die Glut an eine Eiswand
+  const WARM_WEG = 26;              // so viele Sekunden hält man es ohne Feuer in der Kälte aus
+  const WARM_HER = 3;               // und so schnell ist man am Feuer wieder warm
 
   /* ---------- Objekte einrichten ---------- */
   H.richteObjekteEin = function (z) {
@@ -45,7 +57,9 @@
     for (const o of z.objekte) {
       z.objektNach[o.id] = o;
       if (o.art === 'rune') o.stand = o.daten.anfang || 0;
-      else if (o.art === 'tragbar') { o.traeger = null; }
+      else if (o.art === 'tragbar') { o.traeger = null; o.heimX = o.x; o.heimY = o.y; }
+      else if (o.art === 'spiegel') o.stand = o.daten.anfang || 0;
+      else if (o.art === 'folger') { o.an = false; o.folgt = null; o.weg = []; o.suchAb = 0; }
       else if (o.art === 'npc') o.gesagt = {};
       else if (o.art === 'lift') o.an = !!o.daten.an;
       else if (o.art === 'schluessel' || o.art === 'fund') o.weg = false;
@@ -53,6 +67,62 @@
       else o.an = false;
     }
   };
+
+  /* ============================================================
+     LICHTSTRAHLEN
+     Ein Strahl läuft Feld für Feld geradeaus. Ein Spiegel hat zwei
+     Stellungen: 0 = / und 1 = \. Wände und geschlossene Tore halten ihn auf.
+     Dieselbe Rechnung benutzt auch die Seite zum Malen.
+       stand(id) → wie der Spiegel gerade steht
+     ============================================================ */
+  const RICHTUNG = { osten: [1, 0], westen: [-1, 0], norden: [0, -1], sueden: [0, 1] };
+  H.RICHTUNGEN = Object.freeze(Object.keys(RICHTUNG));
+  H.verfolgeStrahl = function (karte, strahler, objekte, stand) {
+    let dx = RICHTUNG[strahler.daten.richtung][0], dy = RICHTUNG[strahler.daten.richtung][1];
+    let x = Math.floor(strahler.x), y = Math.floor(strahler.y);
+    const punkte = [[strahler.x, strahler.y]], trifft = [], gesehen = {};
+    for (let n = 0; n < 300; n++) {
+      x += dx; y += dy;
+      const drin = x >= 0 && y >= 0 && x < karte.breite && y < karte.hoehe;
+      const ding = drin ? objekte.find(function (o) { return (o.art === 'spiegel' || o.art === 'auge' || o.art === 'strahler') && Math.floor(o.x) === x && Math.floor(o.y) === y; }) : null;
+      if (!ding && (!drin || karte.blind[y * karte.breite + x])) { punkte.push([x + 0.5 - dx * 0.5, y + 0.5 - dy * 0.5]); break; }
+      if (!ding) continue;
+      punkte.push([x + 0.5, y + 0.5]);
+      if (ding.art === 'auge') trifft.push(ding.id);
+      if (ding.art !== 'spiegel') break;
+      const s = ding.id + dx + '/' + dy;
+      if (gesehen[s]) break;               // im Kreis gelaufen
+      gesehen[s] = true;
+      const ax = dx;
+      if (stand(ding.id) === 0) { dx = -dy; dy = -ax; } else { dx = dy; dy = ax; }
+    }
+    return { punkte: punkte, trifft: trifft };
+  };
+  /* Steht (x, y) in einem Strahl? */
+  H.imStrahl = function (z, x, y, weit) {
+    for (const s of z.strahlen) for (let i = 1; i < s.length; i++) {
+      const a = s[i - 1], b = s[i];
+      const lx = Math.min(a[0], b[0]), rx = Math.max(a[0], b[0]), oy = Math.min(a[1], b[1]), uy = Math.max(a[1], b[1]);
+      if (x >= lx - weit && x <= rx + weit && y >= oy - weit && y <= uy + weit) return true;
+    }
+    return false;
+  };
+  function rechneStrahlen(z) {
+    if (!z.hatStrahlen) return;
+    const an = {};
+    z.strahlen = [];
+    for (const o of z.objekte) {
+      if (o.art !== 'strahler') continue;
+      const s = H.verfolgeStrahl(z.karte, o, z.objekte, function (id) { return z.objektNach[id].stand; });
+      z.strahlen.push(s.punkte);
+      for (const id of s.trifft) an[id] = true;
+    }
+    for (const o of z.objekte) {
+      if (o.art !== 'auge' || o.an === !!an[o.id]) continue;
+      o.an = !!an[o.id];
+      H.melde(z, o.an ? 'augeauf' : 'augezu', { id: o.id, x: o.x, y: o.y });
+    }
+  }
 
   /* ============================================================
      ZÄHLEN UND BEDINGUNGEN
@@ -73,6 +143,7 @@
     platten: function (z, ids) { return ids.every(function (id) { return z.objektNach[id].an; }); },
     hebel: function (z, ids) { return ids.every(function (id) { return z.objektNach[id].an; }); },
     feuer: function (z, ids) { return ids.every(function (id) { return z.objektNach[id].an; }); },
+    strahl: function (z, ids) { return ids.every(function (id) { return z.objektNach[id].an; }); },
     folge: function (z, ids) { return (z.folgen[ids.join()] || 0) >= ids.length; },
     runen: function (z, soll) { return Object.keys(soll).every(function (id) { return z.objektNach[id].stand === soll[id]; }); },
     zaehler: function (z, soll) { return Object.keys(soll).every(function (k) { return H.zaehlerStand(z, k) >= soll[k]; }); },
@@ -133,14 +204,32 @@
      TRAGEN UND ABSTELLEN
      Kisten halten Platten unten, Laternen leuchten — auch abgestellt.
      ============================================================ */
-  H.stelleAb = function (z, h) {
-    if (!h.traegt) return false;
-    const o = z.objektNach[h.traegt];
+  // Hier darf etwas daraufstehen. Auf Leuten, Truhen, Tafeln … nicht: sonst
+  // käme man an eins von beiden nicht mehr heran.
+  const DARUNTER = ['platte', 'gebiet', 'start', 'quelle', 'fund', 'schluessel', 'tor'];
+  function istBelegt(z, o, x, y) {
+    return z.objekte.some(function (a) {
+      return a !== o && !a.traeger && DARUNTER.indexOf(a.art) === -1 && Math.abs(a.x - x) < 0.75 && Math.abs(a.y - y) < 0.75;
+    });
+  }
+  /* Das eigene Feld, sonst das nächste freie daneben */
+  function abstellPlatz(z, h, o) {
     // In die Mitte des Feldes, damit eine Platte sicher gedrückt ist
     const mx = Math.floor(h.x) + 0.5, my = Math.floor(h.y) + 0.5;
-    const ok = H.frei(z.karte, mx, my);
-    o.x = ok ? mx : h.x;
-    o.y = ok ? my : h.y;
+    if (H.frei(z.karte, mx, my) && !istBelegt(z, o, mx, my)) return { x: mx, y: my };
+    let bester = null, weite = Infinity;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const x = mx + dx, y = my + dy, d = Math.hypot(x - h.x, y - h.y);
+      if (d < weite && H.passt(z.karte, x, y) && !istBelegt(z, o, x, y) && H.findeWeg(z.karte, h.x, h.y, x, y).da) { bester = { x: x, y: y }; weite = d; }
+    }
+    return bester || { x: h.x, y: h.y };
+  }
+
+  H.stelleAb = function (z, h) {
+    if (!h.traegt) return false;
+    const o = z.objektNach[h.traegt], platz = abstellPlatz(z, h, o);
+    o.x = platz.x;
+    o.y = platz.y;
     o.traeger = null;
     h.traegt = null;
     H.melde(z, 'abgestellt', { id: o.id, held: h.id });
@@ -182,8 +271,10 @@
     hebel: function (z, h, o) {
       const folge = z.folgenListe.find(function (f) { return f.indexOf(o.id) !== -1; });
       if (!folge) {
-        if (o.an) return nein('Der Hebel ist schon umgelegt.');
+        if (o.an && !o.daten.dauer) return nein('Der Hebel ist schon umgelegt.');
         o.an = true;
+        // Eine Aufzieh-Uhr: allein hat man mehr Zeit zum Rennen
+        if (o.daten.dauer) o.bis = z.zeit + H.hebelDauer(z, o);
         H.melde(z, 'hebel', { id: o.id });
         return GUT;
       }
@@ -208,6 +299,11 @@
       if (fertig) return nein('Der Stein sitzt schon fest.');
       o.stand = (o.stand + 1) % o.daten.zeichen.length;
       H.melde(z, 'rune', { id: o.id });
+      return GUT;
+    },
+    spiegel: function (z, h, o) {
+      o.stand = 1 - o.stand;
+      H.melde(z, 'spiegel', { id: o.id, x: o.x, y: o.y });
       return GUT;
     },
     tragbar: function (z, h, o) {
@@ -237,7 +333,7 @@
     tor: function (z, h, o) {
       if (o.an) return GUT;
       const farbe = o.daten.schluessel;
-      if (!farbe) return nein(o.daten.look === 'bruecke' ? 'Die Brücke ist eingezogen.' : 'Verschlossen. Hier muss es einen anderen Weg geben, es aufzumachen.');
+      if (!farbe) return nein(o.daten.look === 'bruecke' ? 'Die Brücke ist eingezogen.' : o.daten.schmilzt ? 'Dickes Eis! Das schmilzt nur, wenn ihr etwas Heißes herbringt.' : 'Verschlossen. Hier muss es einen anderen Weg geben, es aufzumachen.');
       if (z.schluessel.indexOf(farbe) === -1) return nein('Dafür braucht ihr den passenden Schlüssel.');
       schalte(z, o.id, true);
       return GUT;
@@ -245,7 +341,7 @@
     lift: function (z, h, o) {
       if (!o.an) return nein('Der Windlift steht still. Etwas muss ihn antreiben.');
       const ziel = z.objektNach[o.daten.ziel];
-      H.melde(z, 'lift', { held: h.id, x: o.x, y: o.y, zx: ziel.x, zy: ziel.y });
+      H.melde(z, 'lift', { look: o.daten.look, held: h.id, x: o.x, y: o.y, zx: ziel.x, zy: ziel.y });
       h.x = ziel.x; h.y = ziel.y;
       h.weg = [];
       return GUT;
@@ -316,6 +412,8 @@
     return H.hat(BENUTZE, o.art) ? BENUTZE[o.art](z, h, o) : GUT;
   };
 
+  H.hebelDauer = function (z, o) { return o.daten.dauer * (z.team === 1 ? 1.6 : 1); };
+
   /* ============================================================
      BLITZABLEITER — nur wenn alle zugleich leuchten, zerbricht der
      Schild. Allein bekommt man viel mehr Zeit als zu viert.
@@ -335,12 +433,7 @@
     if (alle === 0 || an < alle) return;
     for (const w of z.wesen) {
       if (!w.schild || !w.wach) continue;
-      w.schild = false;
-      w.tut = null;
-      w.weg = [];
-      w.benommenBis = z.zeit + (H.WESEN[w.typ].benommen || 3);
-      const strahlen = z.objekte.filter(function (o) { return o.art === 'ableiter'; }).map(function (o) { return [o.x, o.y]; });
-      H.melde(z, 'schildbricht', { wesen: w.id, x: w.x, y: w.y, von: strahlen });
+      H.brichSchild(z, w, z.objekte.filter(function (o) { return o.art === 'ableiter'; }).map(function (o) { return [o.x, o.y]; }));
     }
     H.loescheAbleiter(z);
   }
@@ -352,7 +445,7 @@
   function starteVerteidigung(z, id, welle, wartet) {
     const V = z.level.verteidigungen[id];
     const herz = z.objektNach[V.herz];
-    herz.hpMax = Math.round(V.leben * (1 + 0.25 * (z.team - 1)));
+    herz.hpMax = Math.round(V.leben * (1 + 0.25 * (z.team - 1)) * (1 + H.HERZ_MUT * Math.min(H.MUT_MAX, z.herzVerloren)));
     herz.hp = herz.hpMax;
     z.verteidigung = { id: id, welle: welle, ab: z.zeit + wartet, kommen: [], laeuft: false };
     H.melde(z, 'verteidigung', { id: id, wellen: V.wellen.length });
@@ -412,6 +505,7 @@
      Was schon geschafft ist, bleibt geschafft. */
   H.zurueckZumLager = function (z, grund) {
     z.rueckschlaege++;
+    if (grund === 'herz') z.herzVerloren++;
     z.alleKoSeit = null;
     H.melde(z, 'zurueck', { grund: grund });
     for (const h of z.helden) {
@@ -419,6 +513,8 @@
       h.ko = null;
       h.hp = h.hpMax;
       h.schild = 0;
+      h.warm = 1;
+      h.kaltBis = h.tarnBis = 0;
       h.unverwundbarBis = z.zeit + 3;
       h.ziel = null;
       h.weg = [];
@@ -427,6 +523,8 @@
     H.stelleAnsLager(z, z.helden);
     z.zonen = [];
     z.schuesse = [];
+    z.begleiter = [];
+    z.wesen = z.wesen.filter(function (w) { return w.gruppe.indexOf('gerufen:') !== 0; });
     const v = z.verteidigung;
     if (v) {
       // Dieselbe Welle noch einmal, mit frischem Herz und etwas Luft vorher
@@ -441,7 +539,7 @@
       w.heimweg = false;
       w.weg = [];
       w.tut = null;
-      w.benommenBis = 0;
+      w.benommenBis = w.weichBis = w.schmelz = 0;
       w.hp = D.phasen ? Math.round(w.hpMax * D.phasen[w.phase].ab) : w.hpMax;
       if (D.phasen) w.schild = true;
     }
@@ -479,7 +577,62 @@
     z.beute = z.beute.filter(function (b) { return !b.weg; });
   }
 
+  /* Küken laufen dem nach, der sie gefunden hat — hintereinander, wie an einer Schnur */
+  function rechneFolger(z, o, dt) {
+    if (o.an) return;
+    const ziel = z.objektNach[o.daten.ziel];
+    if (Math.hypot(ziel.x - o.x, ziel.y - o.y) <= NEST_WEITE) {
+      o.an = true; o.folgt = null;
+      H.zaehle(z, 'gebracht:' + o.daten.was);
+      H.melde(z, 'gebracht', { id: o.id, x: ziel.x, y: ziel.y });
+      return;
+    }
+    let h = o.folgt ? H.nachId(z.helden, o.folgt) : null;
+    if (!h || !H.wach(h)) {
+      o.folgt = null;
+      h = z.helden.find(function (k) { return H.wach(k) && Math.hypot(k.x - o.x, k.y - o.y) < 1.5; });
+      if (!h) return;
+      o.folgt = h.id;
+      H.melde(z, 'folgt', { id: o.id, held: h.id, x: o.x, y: o.y });
+    }
+    const vorne = z.objekte.filter(function (a) { return a.art === 'folger' && a.folgt === h.id && !a.an; }).indexOf(o);
+    const d = Math.hypot(h.x - o.x, h.y - o.y), lass = 1.1 + 0.6 * vorne;
+    if (d > 11) { o.x = h.x; o.y = h.y; o.weg = []; return; }          // mit dem Lift gefahren: schwupps, hinterher
+    if (d <= lass) { o.weg = []; return; }
+    if (z.zeit >= o.suchAb) {
+      o.suchAb = z.zeit + 0.4;
+      o.weg = H.findeWeg(z.karte, o.x, o.y, h.x, h.y).punkte;
+    }
+    H.folgeWeg(z, o, FOLGER_TEMPO, dt);
+  }
+
+  /* Kälte: am Feuer und bei der Glut ist es warm, sonst wird man langsam
+     kalt. Ganz durchgefroren verliert man Herzen — k. o. geht man davon nie. */
+  function rechneKaelte(z, dt) {
+    for (const h of z.helden) {
+      if (!H.wach(h)) { h.warm = 1; continue; }
+      const warm = z.licht.some(function (l) { return Math.hypot(l.x - h.x, l.y - h.y) <= l.r; });
+      const vorher = h.warm;
+      h.warm = Math.max(0, Math.min(1, h.warm + (warm ? dt / WARM_HER : -dt / WARM_WEG)));
+      if (vorher > 0.35 && h.warm <= 0.35) H.melde(z, 'friert', { fuer: h.id });
+      if (h.warm > 0 || h.hp <= h.hpMax * 0.3) continue;
+      h.kaltBis = Math.max(h.kaltBis, z.zeit + 0.3);
+      h.letzterTreffer = z.zeit;
+      h.hp = Math.max(h.hpMax * 0.3, h.hp - h.hpMax * 0.025 * dt);
+    }
+  }
+  /* Eiswände: Glut davor, und sie sind weg */
+  function rechneEiswand(z, o) {
+    if (o.an) return;
+    const glut = z.objekte.some(function (k) {
+      return k.art === 'tragbar' && k.daten.licht && o.zellen.some(function (c) { return Math.hypot(c[0] + 0.5 - k.x, c[1] + 0.5 - k.y) < GLUT_WEITE; });
+    });
+    if (glut) { schalte(z, o.id, true); o.fest = true; }
+  }
+
   H.rechneRaetsel = function (z, dt) {
+    if (z.level.kaelte) rechneKaelte(z, dt);
+    rechneStrahlen(z);
     for (const h of z.helden) {
       if (!h.traegt) continue;
       const o = z.objektNach[h.traegt];
@@ -491,6 +644,12 @@
                    z.objekte.some(function (k) { return k.art === 'tragbar' && k.daten.schwer && !k.traeger &&
                                                         Math.abs(k.x - o.x) < 0.6 && Math.abs(k.y - o.y) < 0.6; });
         if (an !== o.an) { o.an = an; H.melde(z, 'platte', { id: o.id, an: an }); }
+      } else if (o.art === 'hebel') {
+        if (o.an && o.daten.dauer && z.zeit >= o.bis && !hebelFest(z, o.id)) { o.an = false; H.melde(z, 'hebelzurueck', { id: o.id, x: o.x, y: o.y }); }
+      } else if (o.art === 'folger') {
+        rechneFolger(z, o, dt);
+      } else if (o.art === 'tor') {
+        if (o.daten.schmilzt) rechneEiswand(z, o);
       } else if (o.art === 'fund' || o.art === 'schluessel') {
         if (o.weg) continue;
         const wer = z.helden.find(function (h) { return H.wach(h) && Math.hypot(h.x - o.x, h.y - o.y) < AUFHEBEN; });
@@ -518,6 +677,11 @@
     rechneAusloeser(z);
     rechneQuests(z);
   };
+
+  /* Hat ein Hebel seine Arbeit getan, bleibt er unten */
+  function hebelFest(z, id) {
+    return z.level.ausloeser.some(function (a, i) { return z.ausgeloest[i] && (a.wenn || []).some(function (b) { return b.hebel && b.hebel.indexOf(id) !== -1; }); });
+  }
 
   function rechneAusloeser(z) {
     z.level.ausloeser.forEach(function (a, i) {

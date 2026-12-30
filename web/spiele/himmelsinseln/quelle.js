@@ -57,11 +57,17 @@ function ansichtBei(puffer, zeit) {
   const alt = b[i - 1], neu = b[i];
   const anteil = (zeit - alt.zeit) / Math.max(0.0001, neu.zeit - alt.zeit);
   const bild = Object.assign({}, neu.ansicht);
-  for (const liste of ['helden', 'wesen', 'schuesse', 'beute']) {
-    bild[liste] = weicheListe(alt.ansicht[liste], neu.ansicht[liste], anteil);
+  for (const liste of ['helden', 'wesen', 'schuesse', 'beute', 'begleiter']) {
+    bild[liste] = weicheListe(alt.ansicht[liste] || [], neu.ansicht[liste] || [], anteil);
   }
   // Getragene Dinge bewegen sich mit dem, der sie trägt
   bild.o = Object.assign({}, neu.ansicht.o);
+  // Küken und Welpen laufen selbst: auch sie sollen nicht ruckeln
+  for (const id of Object.keys(bild.o)) {
+    const n = bild.o[id], a = alt.ansicht.o[id];
+    if (!Array.isArray(n) || !Array.isArray(a) || Math.hypot(n[0] - a[0], n[1] - a[1]) > 2) continue;
+    bild.o[id] = [a[0] + (n[0] - a[0]) * anteil, a[1] + (n[1] - a[1]) * anteil].concat(n.slice(2));
+  }
   for (const h of bild.helden) {
     if (h.traegt && Array.isArray(bild.o[h.traegt])) bild.o[h.traegt] = [h.x, h.y, h.id];
   }

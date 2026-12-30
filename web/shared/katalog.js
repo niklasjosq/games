@@ -49,10 +49,10 @@ const KATALOG = [
     kategorie: 'spiele',
     symbol: '🧭',
     titel: 'Himmelsinseln',
-    beschreibung: 'Ein Abenteuer über den Wolken: Löst Rätsel, helft den Leuten auf den Inseln, haltet zusammen gegen die Sturmwesen und holt die Splitter des Himmelskompasses zurück. Vier Helden mit eigenen Fähigkeiten; Stufe, Gold und Schätze bleiben dir. Allein oder mit bis zu 4 Kindern an verschiedenen Geräten.',
+    beschreibung: 'Ein Abenteuer über den Wolken: Löst Rätsel, helft den Leuten auf den Inseln, haltet zusammen gegen die Sturmwesen und holt die Splitter des Himmelskompasses zurück. Sechs Inselreiche und acht Helden mit eigenen Fähigkeiten; Stufe, Gold und Schätze bleiben dir. Allein oder mit bis zu 4 Kindern an verschiedenen Geräten.',
     pfad: 'spiele/himmelsinseln/index.html',
     punkte: 'held',          // zeigt den gespeicherten Helden
-    splitter: 3,             // so viele Level gibt es
+    splitter: 6,             // so viele Level gibt es
     alter: '8–14 Jahre',
     mehrspieler: '1–4'
   },

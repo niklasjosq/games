@@ -107,6 +107,7 @@ echo "▶ Himmelsinseln (Startseite)"
 lade "$BASIS/spiele/himmelsinseln/index.html" "$ARBEIT/d15.html"
 pruefe "$ARBEIT/d15.html" 'id="start" class="bildschirm aktiv"' 'die Landing-Page ist offen'
 pruefe "$ARBEIT/d15.html" 'Sturmschild' 'JavaScript hat die Heldenklassen gebaut'
+pruefe "$ARBEIT/d15.html" 'Liederfink' 'auch die letzte der acht'
 pruefe "$ARBEIT/d15.html" 'Wirbelwicht' 'das Wesen-Lexikon ist da'
 pruefe "$ARBEIT/d15.html" 'Als Gast unterwegs' 'der Gast-Hinweis steht da'
 fehlerfrei "$ARBEIT/d15.html"
@@ -116,6 +117,13 @@ lade "$BASIS/spiele/himmelsinseln/index.html?probe=windhafen" "$ARBEIT/d16.html"
 pruefe "$ARBEIT/d16.html" 'id="spiel" class="bildschirm aktiv"' 'das Level läuft'
 pruefe "$ARBEIT/d16.html" 'Sprich mit Hafenmeisterin Orla' 'die erste Aufgabe steht oben'
 fehlerfrei "$ARBEIT/d16.html"
+
+for WELT in "pilzwald|Sprecht mit der Waldhüterin" "uhrwerkstadt|Lenkt das Licht auf das Lichtschloss" "frostgipfel|Wärmt euch in der Hütte auf"; do
+  echo "▶ Himmelsinseln: ${WELT%%|*}"
+  lade "$BASIS/spiele/himmelsinseln/index.html?probe=${WELT%%|*}" "$ARBEIT/d16-${WELT%%|*}.html"
+  pruefe "$ARBEIT/d16-${WELT%%|*}.html" "${WELT##*|}" 'das Level läuft, die erste Aufgabe steht oben'
+  fehlerfrei "$ARBEIT/d16-${WELT%%|*}.html"
+done
 
 echo "▶ NiceCraft (3D mit three.js)"
 lade "$BASIS/spiele/nicecraft/index.html" "$ARBEIT/d3.html"

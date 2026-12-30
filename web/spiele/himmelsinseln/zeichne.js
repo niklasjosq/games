@@ -27,7 +27,7 @@ function neueSzene(level) {
     entdeckt: new Uint8Array(karte.breite * karte.hoehe), entdeckeAb: 0,
     mini: neueLeinwand(karte.breite, karte.hoehe),
     dunkel: level.dunkel ? neueLeinwand(BREITE / 3, HOEHE / 3) : null,
-    teilchen: [], zahlen: [], ringe: [], blitze: [], blasen: {}, pings: [], blinkt: {}, warnt: {},
+    teilchen: [], zahlen: [], ringe: [], blitze: [], blasen: {}, pings: [], blinkt: {}, warnt: {}, hoehe: {},
     wackeln: 0, rot: 0, verlauf: null, zeiger: null
   };
   for (const o of karte.objekte) szene.objektNach[o.id] = o;
@@ -36,8 +36,8 @@ function neueSzene(level) {
     const f = karte.boden[y][x], nr = feldZufall(x, y, 77) > 0.5 ? 1 : 0;
     let b = null;
     if (f === 'T') b = baumBild(look, nr);
-    else if (f === '#' && look === 'wiese') b = felsBild(nr);
-    else if (f === '^') b = kristallFelsBild(look);
+    else if (f === '#' && LANDSCHAFT[look].felsSteht) b = felsBild(nr);
+    else if (f === '^') b = kristallFelsBild(look, nr);
     if (b) szene.fest.push({ x: x + 0.5 + (feldZufall(x, y, 78) - 0.5) * 0.25, y: y + 0.92, bild: b });
   }
   // Brückenfelder merken sich, wo ihr Geländer hinkommt
@@ -131,6 +131,8 @@ function maleSzene(st, szene, ansicht, ich, dt) {
   for (const o of szene.karte.objekte) maleFlach(st, szene, ansicht, o, t, dt);
   for (const z of ansicht.zonen) maleZone(st, szene, z, t);
   for (const w of ansicht.wesen) if (w.tut && w.tut[0] === 'zielt') maleZiellinie(st, szene, w, t);
+  if (szene.level.kaelte) maleWaerme(st, szene, ansicht, t);
+  maleStrahlen(st, szene, ansicht, t);
   maleRinge(st, szene, dt, true);
 
   // Alles Stehende, von hinten nach vorn
@@ -140,11 +142,13 @@ function maleSzene(st, szene, ansicht, ich, dt) {
   for (const f of szene.fest) if (sicht(f)) stehend.push({ y: f.y, art: 'fest', d: f });
   for (const o of szene.karte.objekte) {
     if (o.art === 'tragbar') { const s = ansicht.o[o.id]; if (s && !s[2] && sicht({ x: s[0], y: s[1] })) stehend.push({ y: s[1] + 0.3, art: 'ding', d: o }); }
+    else if (o.art === 'folger') { const s = ansicht.o[o.id]; if (s && sicht({ x: s[0], y: s[1] })) stehend.push({ y: s[1] + 0.2, art: 'folger', d: o }); }
     else if (o.art === 'tor') { if (o.daten.look !== 'bruecke') for (const z of o.zellen) stehend.push({ y: z[1] + 0.95, art: 'tor', d: o, z: z }); }
     else if (sicht(o)) stehend.push({ y: o.y + 0.3, art: 'ding', d: o });
   }
   for (const b of ansicht.beute) stehend.push({ y: b.y, art: 'beute', d: b });
   for (const w of ansicht.wesen) if (sicht(w)) stehend.push({ y: w.y + 0.3, art: 'wesen', d: w });
+  for (const b of ansicht.begleiter || []) if (sicht(b)) stehend.push({ y: b.y + (b.art === 'falke' ? 0.9 : 0.3), art: 'begleiter', d: b });
   for (const h of ansicht.helden) if (h.da) stehend.push({ y: h.y + 0.3, art: 'held', d: h });
   stehend.sort(function (a, b) { return a.y - b.y; });
   for (const s of stehend) {
@@ -152,7 +156,9 @@ function maleSzene(st, szene, ansicht, ich, dt) {
     else if (s.art === 'ding') maleDing(st, szene, ansicht, s.d, t);
     else if (s.art === 'tor') maleTor(st, szene, s.d, s.z, dt);
     else if (s.art === 'beute') maleBeute(st, szene, s.d, t);
-    else if (s.art === 'wesen') maleWesen(st, szene, s.d, t);
+    else if (s.art === 'wesen') maleWesen(st, szene, s.d, t, dt);
+    else if (s.art === 'begleiter') maleBegleiter(st, szene, ansicht, s.d, t);
+    else if (s.art === 'folger') maleFolger(st, szene, ansicht, s.d, t);
     else maleHeldBild(st, szene, ansicht, s.d, s.d.id === ich, t);
   }
 
@@ -162,7 +168,8 @@ function maleSzene(st, szene, ansicht, ich, dt) {
   maleRinge(st, szene, dt, false);
 
   if (szene.dunkel) maleDunkelheit(st, szene, ansicht, t);
-  else if (szene.look === 'feste') maleRegen(st, szene, t);
+  else if (WETTER[szene.look]) WETTER[szene.look](st, szene, t);
+  if (ichHeld.warm !== undefined && ichHeld.warm < 0.45) maleFrostrand(st, 1 - ichHeld.warm / 0.45);
 
   for (const w of ansicht.wesen) maleWesenZeichen(st, szene, w, t);
   for (const h of ansicht.helden) if (h.da) maleHeldZeichen(st, szene, ansicht, h, h.id === ich, t);
@@ -216,7 +223,7 @@ function schreibe(st, text, x, y, groesse, farbe, dick) {
    ============================================================ */
 function wolkenBild(look) {
   return bild('wolke/' + look, 70, 26, function (s) {
-    const W = LANDSCHAFT[look].wolke, H1 = toene(W, look === 'wiese' ? -0.08 : 0.12);
+    const W = LANDSCHAFT[look].wolke, H1 = toene(W, W === '#ffffff' || W > '#e' ? -0.08 : 0.12);
     s.d(18, 17, 16, 7, H1); s.d(34, 12, 17, 10, W); s.d(52, 17, 15, 7, H1); s.d(36, 18, 28, 6, W);
   }, true);
 }
@@ -228,7 +235,7 @@ function maleHimmel(st, szene, t) {
   }
   st.fillStyle = szene.verlauf;
   st.fillRect(0, 0, BREITE, HOEHE);
-  if (szene.look === 'hoehle') return;
+  if (LANDSCHAFT[szene.look].innen) return;
   const b = wolkenBild(szene.look);
   for (let i = 0; i < 11; i++) {
     const tiefe = 0.25 + (i % 4) * 0.13, gross = 2 + (i % 3) * 1.5;
@@ -250,6 +257,73 @@ function maleRegen(st, szene, t) {
   // Ab und zu wetterleuchtet es ganz sanft — kein Flackern
   const w = t % 13;
   if (w < 0.7) { st.fillStyle = 'rgba(220,225,255,' + (0.14 * Math.sin(w / 0.7 * Math.PI)).toFixed(3) + ')'; st.fillRect(0, 0, BREITE, HOEHE); }
+}
+/* Pilzwald: leuchtende Sporen schweben nach oben */
+function maleSporen(st, szene, t) {
+  for (let i = 0; i < 34; i++) {
+    const tiefe = 0.5 + (i % 3) * 0.3, B = BREITE + 80, Ho = HOEHE + 80;
+    const x = (((feldZufall(i, 7, 1) * B + Math.sin(t * 0.6 + i) * 26 - szene.kamera.x * tiefe) % B) + B) % B - 40, y = (((feldZufall(i, 8, 1) * Ho - t * (9 + i % 4 * 5) - szene.kamera.y * tiefe) % Ho) + Ho) % Ho - 40;
+    st.globalAlpha = 0.35 + 0.35 * Math.sin(t * 2 + i * 1.7);
+    st.fillStyle = ['#b0fff0', '#ffd8f4', '#fff3b0'][i % 3];
+    const g = i % 5 === 0 ? 6 : 3; st.fillRect(Math.round(x), Math.round(y), g, g);
+  }
+  st.globalAlpha = 1;
+}
+/* Frostgipfel: dicke Flocken im Wind */
+function maleSchnee(st, szene, t) {
+  st.fillStyle = '#ffffff';
+  for (let i = 0; i < 80; i++) {
+    const tiefe = 0.6 + (i % 3) * 0.3, B = BREITE + 60, Ho = HOEHE + 60;
+    const x = (((feldZufall(i, 9, 1) * B - t * (50 + i % 5 * 18) + Math.sin(t + i) * 14 - szene.kamera.x * tiefe) % B) + B) % B - 30, y = (((feldZufall(i, 10, 1) * Ho + t * (60 + i % 4 * 25) - szene.kamera.y * tiefe) % Ho) + Ho) % Ho - 30;
+    st.globalAlpha = 0.45 + tiefe * 0.35;
+    const g = 3 + (i % 3) * 1.5; st.fillRect(Math.round(x), Math.round(y), g, g);
+  }
+  st.globalAlpha = 1;
+}
+/* Uhrwerkstadt: aus den Rohren steigt Dampf */
+function maleDampf(st, szene, t) {
+  for (let i = 0; i < 9; i++) {
+    const p = (t * 0.16 + feldZufall(i, 11, 1)) % 1, B = szene.karte.breite * FELD;
+    const x = feldZufall(i, 12, 1) * B - szene.kamera.x, y = feldZufall(i, 13, 1) * szene.karte.hoehe * FELD - szene.kamera.y - p * 120;
+    if (x < -60 || x > BREITE + 60 || y < -60 || y > HOEHE + 60) continue;
+    st.fillStyle = 'rgba(255,250,238,' + (0.3 * Math.sin(p * Math.PI)).toFixed(3) + ')';
+    st.beginPath(); st.arc(x + Math.sin(t + i) * 10, y, 16 + p * 26, 0, 7); st.arc(x + 18, y - 12, 12 + p * 18, 0, 7); st.fill();
+  }
+}
+const WETTER = { feste: maleRegen, dschungel: maleSporen, eis: maleSchnee, uhrwerk: maleDampf };
+
+/* Wer friert, sieht Eisblumen am Bildrand (0 … 1) */
+function maleFrostrand(st, stark) {
+  const g = st.createRadialGradient(BREITE / 2, HOEHE / 2, 260, BREITE / 2, HOEHE / 2, 590);
+  g.addColorStop(0, 'rgba(210,240,255,0)'); g.addColorStop(1, 'rgba(210,240,255,' + (0.75 * Math.min(1, stark)).toFixed(2) + ')');
+  st.fillStyle = g; st.fillRect(0, 0, BREITE, HOEHE);
+}
+/* Wo es warm ist, sieht man einen sanften Kreis am Boden */
+function maleWaerme(st, szene, ansicht, t) {
+  for (const o of szene.karte.objekte) {
+    const s = ansicht.o[o.id], glut = o.art === 'tragbar' && o.daten.licht;
+    if (!(glut && s) && o.art !== 'lager' && !(o.art === 'feuer' && s) && o.art !== 'lampe') continue;
+    const x = bildX(szene, glut ? s[0] : o.x), y = bildY(szene, glut ? s[1] : o.y), r = (o.daten.licht || HIMMEL.LAMPEN_LICHT) * FELD;
+    if (x < -r || y < -r || x > BREITE + r || y > HOEHE + r) continue;
+    st.fillStyle = 'rgba(255,170,80,.13)'; st.strokeStyle = 'rgba(255,150,60,' + (0.4 + 0.12 * Math.sin(t * 3)).toFixed(2) + ')'; st.lineWidth = 3;
+    st.beginPath(); st.ellipse(x, y, r, r, 0, 0, 7); st.fill(); st.setLineDash([12, 12]); st.stroke(); st.setLineDash([]);
+  }
+}
+/* Sonnenstrahlen — mit derselben Rechnung wie in den Regeln */
+function maleStrahlen(st, szene, ansicht, t) {
+  for (const o of szene.karte.objekte) {
+    if (o.art !== 'strahler') continue;
+    const S = HIMMEL.verfolgeStrahl(szene.karte, o, szene.karte.objekte, function (id) { return ansicht.o[id] || 0; });
+    st.lineCap = 'round'; st.lineJoin = 'round';
+    for (const [breit, farbe] of [[22, 'rgba(255,226,110,.28)'], [11, 'rgba(255,236,150,' + (0.6 + 0.12 * Math.sin(t * 5)).toFixed(2) + ')'], [4, 'rgba(255,255,240,.95)']]) {
+      st.strokeStyle = farbe; st.lineWidth = breit; st.beginPath();
+      S.punkte.forEach(function (p, i) { const x = bildX(szene, p[0]), y = bildY(szene, p[1]) - 14; if (i) st.lineTo(x, y); else st.moveTo(x, y); });
+      st.stroke();
+    }
+    st.lineCap = 'butt';
+    const p = S.punkte[S.punkte.length - 1];
+    if (!S.trifft.length && Math.random() < 0.3) funke(szene, p[0], p[1] - 0.3, '#fff3b0', 0.5);
+  }
 }
 function maleWasserGlitzer(st, szene, t) {
   const K = szene.karte, x0 = Math.max(0, Math.floor(szene.kamera.x / FELD)), y0 = Math.max(0, Math.floor(szene.kamera.y / FELD));
@@ -289,11 +363,13 @@ function maleFlach(st, szene, ansicht, o, t, dt) {
     st.drawImage(b, x - Math.round(b.width * 1.5), y - Math.round(b.height * 1.5), b.width * 3, b.height * 3);
   };
   if (o.art === 'platte') s(plattenBild(an));
-  else if (o.art === 'lift') s(liftBild(an, Math.floor(t * 8) % 8));
+  else if (o.art === 'lift') { if (!LIFTE[o.daten.look]) s(liftBild(an, Math.floor(t * 8) % 8)); }
+  else if (o.art === 'gebiet' && o.daten.look) s(dingBild(o.daten.look, 0));
   else if (o.art === 'quelle') { if (ansicht.v) s(dingBild('quelle', Math.floor(t * 6) % 4)); }
 }
 
-const ZONEN_FARBE = { hagel: ['255,80,90', '255,190,190'], stoss: ['255,120,50', '255,210,150'], blitz: ['255,220,80', '255,250,200'] };
+const ZONEN_FARBE = { hagel: ['255,80,90', '255,190,190'], stoss: ['255,120,50', '255,210,150'], blitz: ['255,220,80', '255,250,200'],
+                       knall: ['255,90,60', '255,220,120'], frost: ['110,180,255', '255,130,150'], kapsel: ['120,220,140', '220,255,220'] };
 function maleZone(st, szene, z, t) {
   const x = bildX(szene, z.x), y = bildY(szene, z.y), r = z.r * FELD;
   if (z.art === 'eis') {
@@ -314,6 +390,11 @@ function maleZone(st, szene, z, t) {
   st.beginPath(); st.ellipse(x, y, r * z.t, r * z.t * k, 0, 0, 7); st.fill();
   st.strokeStyle = 'rgba(' + F[1] + ',' + (0.65 + 0.35 * Math.sin(t * 16)) + ')'; st.lineWidth = 4;
   st.beginPath(); st.ellipse(x, y, r, r * k, 0, 0, 7); st.stroke();
+  if (z.art === 'kapsel') {          // die eigene Knallkapsel: hüpft und zischt
+    const h = Math.abs(Math.sin(z.t * 9)) * 26 * (1 - z.t);
+    st.fillStyle = '#1a1626'; st.beginPath(); st.arc(x, y - 12 - h, 13, 0, 7); st.fill(); st.fillStyle = '#4568ac'; st.beginPath(); st.arc(x, y - 12 - h, 10, 0, 7); st.fill();
+    st.fillStyle = '#ffd23f'; st.fillRect(x - 3, y - 17 - h, 6, 6); if (Math.random() < 0.5) funke(szene, z.x, z.y - 0.6, '#ffc845', 0.6);
+  }
   if (z.art === 'hagel' && z.t > 0.45) {
     const h = (1 - z.t) / 0.55 * 330;
     st.fillStyle = '#ffffff'; st.fillRect(x - 9, y - 18 - h, 18, 18); st.fillStyle = '#86d0f7'; st.fillRect(x - 3, y - 12 - h, 12, 12);
@@ -332,7 +413,7 @@ function maleZiellinie(st, szene, w, t) {
 function maleDing(st, szene, ansicht, o, t) {
   const an = !!ansicht.o[o.id], vier = Math.floor(t * 7) % 4, zwei = Math.floor(t * 1.6 + o.x) % 2;
   switch (o.art) {
-    case 'tragbar': { const s = ansicht.o[o.id]; schatten(st, szene, s[0], s[1] + 0.3, 22); stelle(st, szene, dingBild(o.daten.look || 'kiste', vier % 2), s[0], s[1] + 0.42); break; }
+    case 'tragbar': { const s = ansicht.o[o.id]; if (o.daten.look === 'glut') maleSchein(st, szene, s[0], s[1], 80, '255,170,80', t); schatten(st, szene, s[0], s[1] + 0.3, 22); stelle(st, szene, dingBild(o.daten.look || 'kiste', vier % 2), s[0], s[1] + 0.42); break; }
     case 'fund': {
       if (an) return;
       const hoch = o.daten.look === 'kiste' ? 0 : 6 + Math.sin(t * 2.4 + o.x) * 5;
@@ -356,7 +437,17 @@ function maleDing(st, szene, ansicht, o, t) {
       break;
     }
     case 'truhe': schatten(st, szene, o.x, o.y + 0.4, 26); stelle(st, szene, truhenBild(an), o.x, o.y + 0.45); break;
-    case 'hebel': stelle(st, szene, hebelBild(an), o.x, o.y + 0.45); if (o.daten.zeichen) emoji(st, szene, o.daten.zeichen, o.x, o.y + 0.32, 17); break;
+    case 'hebel': {
+      const rest = ansicht.o[o.id];
+      stelle(st, szene, hebelBild(an, o.daten.look), o.x, o.y + 0.45);
+      if (o.daten.zeichen) emoji(st, szene, o.daten.zeichen, o.x, o.y + 0.32, 17);
+      if (o.daten.dauer && rest && rest < 1) uhrRing(st, szene, o.x, o.y - 1.3, rest, rest < 0.35 ? '#ff7a8c' : '#fff27a');
+      break;
+    }
+    case 'spiegel': schatten(st, szene, o.x, o.y + 0.3, 24); stelle(st, szene, spiegelBild(ansicht.o[o.id] || 0), o.x, o.y + 0.42); break;
+    case 'strahler': maleSchein(st, szene, o.x, o.y - 0.4, 90, '255,230,120', t); stelle(st, szene, strahlerBild(zwei), o.x, o.y + 0.42); break;
+    case 'auge': if (an) maleSchein(st, szene, o.x, o.y - 0.3, 80, '255,230,120', t); stelle(st, szene, augeBild(an), o.x, o.y + 0.42); break;
+    case 'lift': if (LIFTE[o.daten.look]) { schatten(st, szene, o.x, o.y + 0.4, 34); stelle(st, szene, liftBild(an, Math.floor(t * 5) % 4, o.daten.look), o.x, o.y + 0.5); } break;
     case 'rune': {
       stelle(st, szene, runenBild(), o.x, o.y + 0.5);
       emoji(st, szene, o.daten.zeichen[ansicht.o[o.id] || 0], o.x, o.y - 0.42, 26);
@@ -368,21 +459,54 @@ function maleDing(st, szene, ansicht, o, t) {
     case 'ableiter': {
       if (an) maleSchein(st, szene, o.x, o.y - 1.4, 100, '255,240,120', t);
       stelle(st, szene, ableiterBild(an), o.x, o.y + 0.5);
-      if (an) {      // die Uhr: so lange leuchtet er noch
-        const x = bildX(szene, o.x), y = bildY(szene, o.y - 2.35);
-        st.lineWidth = 6; st.strokeStyle = 'rgba(20,16,40,.6)'; st.beginPath(); st.arc(x, y, 14, 0, 7); st.stroke();
-        st.strokeStyle = '#fff27a'; st.beginPath(); st.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, ansicht.o[o.id])); st.stroke();
-      }
+      if (an) uhrRing(st, szene, o.x, o.y - 2.35, ansicht.o[o.id], '#fff27a');      // so lange leuchtet er noch
       break;
     }
     case 'herz': {
-      const b = o.daten.look === 'kristallherz' ? kristallherzBild(vier) : leuchtfeuerBild(vier);
-      maleSchein(st, szene, o.x, o.y - 1, 130, o.daten.look === 'kristallherz' ? '130,220,255' : '255,180,90', t);
+      const H = HERZEN[o.daten.look], b = herzBild(o.daten.look, o.daten.look === 'uhr' ? Math.floor(t * 2) % 4 : vier);
+      maleSchein(st, szene, o.x, o.y - (o.daten.look === 'nest' ? 0.2 : 1), 130, H ? H.schein : o.daten.look === 'kristallherz' ? '130,220,255' : '255,180,90', t);
       schatten(st, szene, o.x, o.y + 0.4, 40); stelle(st, szene, b, o.x, o.y + 0.5);
       break;
     }
     case 'lampe': maleSchein(st, szene, o.x, o.y - 0.2, 90, '120,255,220', t); stelle(st, szene, dingBild('leuchtkristall', 0), o.x, o.y + 0.42); break;
   }
+}
+/* Eine kleine Uhr, die abläuft (anteil: 1 = gerade gestartet) */
+function uhrRing(st, szene, wx, wy, anteil, farbe) {
+  const x = bildX(szene, wx), y = bildY(szene, wy);
+  st.lineWidth = 6; st.strokeStyle = 'rgba(20,16,40,.6)'; st.beginPath(); st.arc(x, y, 14, 0, 7); st.stroke();
+  st.strokeStyle = farbe; st.beginPath(); st.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, anteil)); st.stroke();
+}
+/* Küken und Welpen: hüpfen dem hinterher, der sie gefunden hat */
+function maleFolger(st, szene, ansicht, o, t) {
+  const s = ansicht.o[o.id], da = !!s[3];
+  if (!szene.folger) szene.folger = {};
+  const m = szene.folger[o.id] || (szene.folger[o.id] = { x: s[0], y: s[1], links: false, lief: 0 });
+  if (Math.abs(s[0] - m.x) > 0.004) m.links = s[0] < m.x;
+  if (Math.hypot(s[0] - m.x, s[1] - m.y) > 0.004) m.lief = t;
+  m.x = s[0]; m.y = s[1];
+  const laeuft = t - m.lief < 0.15, i = szene.karte.objekte.filter(function (a) { return a.art === 'folger'; }).indexOf(o);
+  // Zu Hause sitzen sie nebeneinander im Nest oder im Korb
+  const ziel = szene.objektNach[o.daten.ziel], x = da ? ziel.x + (i - 1) * 0.55 : s[0], y = da ? ziel.y + 0.12 : s[1];
+  if (!da) schatten(st, szene, x, y + 0.2, 13);
+  stelle(st, szene, dingBild(o.daten.look, laeuft ? Math.floor(t * 9) % 2 : 0), x, y + 0.3, da ? i > 1 : m.links, laeuft ? Math.abs(Math.sin(t * 13)) * 8 : !da && !s[2] ? Math.max(0, Math.sin(t * 4 + i)) * 7 : 0);
+}
+/* Falke und Blitzturm */
+function maleBegleiter(st, szene, ansicht, b, t) {
+  const h = ansicht.helden.find(function (k) { return k.id === b.held; });
+  if (b.art === 'falke') {
+    schatten(st, szene, b.x, b.y + 0.2, 14);
+    if (!szene.falke) szene.falke = {};
+    const m = szene.falke[b.id] || (szene.falke[b.id] = { x: b.x, links: false });
+    if (Math.abs(b.x - m.x) > 0.01) m.links = b.x < m.x;
+    m.x = b.x;
+    stelle(st, szene, dingBild('falke', Math.floor(t * 9) % 2), b.x, b.y, m.links, b.haut ? 14 : 44 + Math.sin(t * 4) * 5);
+  } else {
+    schatten(st, szene, b.x, b.y + 0.35, 20);
+    stelle(st, szene, dingBild('turm', b.haut ? 1 : 0), b.x, b.y + 0.42);
+    if (b.haut) maleSchein(st, szene, b.x, b.y - 1.2, 50, '255,240,120', t);
+  }
+  uhrRing(st, szene, b.x, b.y - (b.art === 'falke' ? 1.7 : 2.2), b.rest, h ? h.farbe : '#ffffff');
 }
 function emoji(st, szene, zeichen, x, y, groesse) {
   st.font = groesse + 'px ' + SCHRIFT; st.textAlign = 'center'; st.textBaseline = 'middle'; st.fillStyle = '#ffffff';
@@ -409,7 +533,7 @@ function maleTor(st, szene, o, z, dt) {
   const x = bildX(szene, z[0]), y = bildY(szene, z[1]);
   if (x < -60 || y < -80 || x > BREITE || y > HOEHE + 40) return;
   const mitte = o.zellen[Math.floor(o.zellen.length / 2)] === z;
-  const b = o.daten.look === 'gitter' ? gitterBild() : torBild(mitte ? o.daten.schluessel : '');
+  const b = o.daten.look === 'gitter' ? gitterBild() : torBild(mitte ? o.daten.schluessel : '', o.daten.look, szene.look);
   const h = Math.round(22 * (1 - o.ausgefahren));           // versinkt im Boden
   if (h > 0) st.drawImage(b, 0, 0, 16, h, x, y + 48 - h * 3, 48, h * 3);
 }
@@ -428,18 +552,25 @@ function maleBeute(st, szene, b, t) {
 /* ============================================================
    WESEN UND HELDEN
    ============================================================ */
-function maleWesen(st, szene, w, t) {
+const SCHWEBT = ['wirbelwicht', 'blitzfunke', 'hagelwerfer', 'nebelschleicher', 'dampfdrossel'];
+function maleWesen(st, szene, w, t, dt) {
   const D = HIMMEL.WESEN[w.typ], schritt = w.schlaeft ? 0 : Math.floor(t * (D.tempo * 2.4) + w.id) % 2;
   let b = wesenBild(w.typ, schritt), name = 'wesen/' + w.typ + schritt;
   if (!WESEN_HOCH[w.typ]) WESEN_HOCH[w.typ] = b.height * PIXEL;
   if (szene.blinkt[w.id] > szene.zeit) b = gefaerbt(b, name + 'weiss', 'rgba(255,255,255,.75)');
   else if (w.kalt) b = gefaerbt(b, name + 'kalt', 'rgba(120,200,255,.5)');
+  else if (w.weich) b = gefaerbt(b, name + 'weich', 'rgba(255,150,50,.45)');          // der Rostkoloss glüht
   const breit = b.width * PIXEL, x = bildX(szene, w.x), y = bildY(szene, w.y);
   schatten(st, szene, w.x, w.y + 0.36, breit * 0.34);
-  let hoch = 0;
-  if (w.typ === 'wirbelwicht' || w.typ === 'blitzfunke' || w.typ === 'hagelwerfer' || w.typ === 'nebelschleicher') hoch = 6 + Math.sin(t * 5 + w.id) * 5;
+  // Der Drache hebt ab und landet weich, nicht ruckartig
+  const oben = w.tut && w.tut[0] === 'fliegt' ? 1 : 0;
+  if (oben || szene.hoehe[w.id]) szene.hoehe[w.id] = Math.max(0, Math.min(1, (szene.hoehe[w.id] || 0) + (oben ? 1.4 : -4) * (dt || 0)));
+  let hoch = (szene.hoehe[w.id] || 0) * 210;
+  if (SCHWEBT.indexOf(w.typ) !== -1) hoch = 6 + Math.sin(t * 5 + w.id) * 5;
   if (w.haut) hoch += 10;
-  if (w.tut && w.tut[0] === 'stampft') hoch += 16 + Math.sin(t * 20) * 4;
+  if (w.tut && w.tut[0] === 'atmet') { hoch += Math.sin(t * 40) * 3; for (let i = 0; i < 2; i++) funke(szene, w.x + w.bx * 1.6, w.y + w.by * 1.2 - 1.1, i ? '#ffffff' : '#a8e0f8', 1.6); }
+  if (w.weich && Math.random() < 0.3) funke(szene, w.x + (Math.random() - 0.5) * 1.6, w.y - 1, '#ff8a2b', 0.9);
+  if (w.tut && w.tut[0] === 'stampft' && D.tempo) hoch += 16 + Math.sin(t * 20) * 4;
   // Ein Donnerkäfer zeigt deutlich, wo sein Panzer ist
   if (D.panzerVorn && !w.schlaeft) {
     const wi = Math.atan2(w.by, w.bx);
@@ -447,7 +578,10 @@ function maleWesen(st, szene, w, t) {
     st.beginPath(); st.arc(x, y - 6, 42, wi - 0.8, wi + 0.8); st.stroke();
   }
   stelle(st, szene, b, w.x, w.y + 0.45, w.bx < -0.05, hoch);
-  if (w.schild) {
+  if (w.schild && D.schmilzt) {       // seine Kette: Glut lässt sie dampfen
+    if (hoch < 60) stelle(st, szene, kettenBild(), w.x + (w.bx < -0.05 ? 0.1 : -0.1), w.y - 0.15 + (w.schmelz ? Math.sin(t * 50) * 0.04 : 0));
+    if (w.schmelz) for (let i = 0; i < 2; i++) funke(szene, w.x + (Math.random() - 0.5) * 2.4, w.y - 0.6, i ? '#ffffff' : '#ff8a2b', 1.4);
+  } else if (w.schild) {
     const r = breit * 0.62;
     st.fillStyle = 'rgba(110,190,255,.2)'; st.strokeStyle = 'rgba(190,230,255,' + (0.7 + 0.25 * Math.sin(t * 6)) + ')'; st.lineWidth = 5;
     st.beginPath(); st.ellipse(x, y - b.height * 1.25, r, r * 1.02, 0, 0, 7); st.fill(); st.stroke();
@@ -487,15 +621,23 @@ function maleHeldBild(st, szene, ansicht, h, binIch, t) {
     st.strokeStyle = h.farbe; st.lineWidth = 4; st.globalAlpha = 0.75;
     st.beginPath(); st.ellipse(x, y + 16, 25, 11, 0, 0, 7); st.stroke(); st.globalAlpha = 1;
   }
+  if (h.mut) {
+    st.strokeStyle = 'rgba(255,210,63,' + (0.5 + 0.3 * Math.sin(t * 8)).toFixed(2) + ')'; st.lineWidth = 5; st.beginPath(); st.ellipse(x, y + 16, 32, 15, 0, 0, 7); st.stroke();
+    const p = (t * 0.8 + x * 0.01) % 1; st.globalAlpha = 1 - p; emoji(st, szene, '🎵', h.x + 0.55, h.y - 0.7 - p * 0.9, 17); st.globalAlpha = 1;
+  }
   schatten(st, szene, h.x, h.y + 0.34, 20);
   if (h.schutz) { st.fillStyle = 'rgba(120,190,255,.25)'; st.beginPath(); st.arc(x, y - 16, 44, 0, 7); st.fill(); }
   const getroffen = szene.blinkt[h.id] > szene.zeit;
-  stelle(st, szene, getroffen ? gefaerbt(b, 'held/' + h.klasse + h.farbe + richtung + haltung + 'rot', 'rgba(255,80,90,.6)') : b,
+  const name = 'held/' + h.klasse + h.farbe + richtung + haltung;
+  if (h.nebel) { st.globalAlpha = binIch ? 0.5 : 0.35; if (Math.random() < 0.4) funke(szene, h.x + (Math.random() - 0.5) * 0.8, h.y, '#dfe9f7', 0.4); }
+  stelle(st, szene, getroffen ? gefaerbt(b, name + 'rot', 'rgba(255,80,90,.6)') : h.kalt ? gefaerbt(b, name + 'kalt', 'rgba(120,200,255,.45)') : b,
          h.x, h.y + 0.52, richtung === 'seite' && h.bx < 0, h.laeuft ? Math.abs(Math.sin(t * 13)) * 4 : 0);
+  st.globalAlpha = 1;
   if (h.schild) { st.strokeStyle = 'rgba(180,255,220,.8)'; st.lineWidth = 4; st.beginPath(); st.arc(x, y - 16, 40, 0, 7); st.stroke(); }
   if (h.traegt) {
     const o = szene.objektNach[h.traegt];
-    if (o) stelle(st, szene, dingBild(o.daten.look || 'kiste', 0), h.x, h.y - 0.85);
+    if (o && o.daten.look === 'glut') maleSchein(st, szene, h.x, h.y - 1.1, 80, '255,170,80', t);
+    if (o) stelle(st, szene, dingBild(o.daten.look || 'kiste', Math.floor(t * 7) % 2), h.x, h.y - 0.85);
   }
 }
 
@@ -525,7 +667,8 @@ function maleHeldZeichen(st, szene, ansicht, h, binIch, t) {
 /* »!« über Leuten mit Neuigkeiten, Lebensbalken vom Kristallherz */
 function maleObjektZeichen(st, szene, ansicht, t) {
   for (const o of szene.karte.objekte) {
-    const x = bildX(szene, o.x), y = bildY(szene, o.y);
+    const s = o.art === 'folger' ? ansicht.o[o.id] : null, x = bildX(szene, s ? s[0] : o.x), y = bildY(szene, s ? s[1] : o.y);
+    if (s && !s[2] && !s[3]) schreibe(st, o.daten.look === 'welpe' ? 'Wuff!' : 'Piep!', x, y - 48 + Math.sin(t * 4 + o.x) * 4, 15, '#ffffff');
     if (x < -40 || x > BREITE + 40 || y < -40 || y > HOEHE + 140) continue;
     if (o.art === 'npc' && ansicht.o[o.id]) schreibe(st, '!', x, y - 72 - Math.abs(Math.sin(t * 4)) * 10, 34, '#ffd23f', '900');
     if (o.art === 'gefangener' && !ansicht.o[o.id]) schreibe(st, 'Hilfe!', x, y - 74 + Math.sin(t * 3) * 3, 15, '#ffffff');
@@ -553,7 +696,8 @@ function maleZeiger(st, szene, ansicht, ich, t) {
   }
 }
 
-const SCHUSS_FARBE = { pfeil: ['#f3e2b8', '#8a5a2a'], blitz: ['#fff6c0', '#ffc845'], licht: ['#ffffff', '#ff9ccf'] };
+const SCHUSS_FARBE = { pfeil: ['#f3e2b8', '#8a5a2a'], blitz: ['#fff6c0', '#ffc845'], licht: ['#ffffff', '#ff9ccf'],
+                       feder: ['#ffffff', '#5cc8ff'], schraube: ['#fff3b0', '#d8971c'], note: ['#fff3b0', '#ec6f8c'], funke: ['#ffffff', '#ffe45c'] };
 function maleSchuss(st, szene, s, t) {
   const F = SCHUSS_FARBE[s.art] || SCHUSS_FARBE.pfeil, x = bildX(szene, s.x), y = bildY(szene, s.y) - 18;
   const w = Math.atan2(s.zy - s.y, s.zx - s.x);
@@ -561,6 +705,14 @@ function maleSchuss(st, szene, s, t) {
     st.save(); st.translate(x, y); st.rotate(w);
     st.fillStyle = F[1]; st.fillRect(-15, -2, 26, 4); st.fillStyle = '#eef2f6'; st.fillRect(9, -4, 8, 8); st.fillStyle = '#ffffff'; st.fillRect(-18, -5, 8, 3); st.fillRect(-18, 2, 8, 3);
     st.restore();
+  } else if (s.art === 'feder' || s.art === 'schraube') {
+    st.save(); st.translate(x, y); st.rotate(s.art === 'feder' ? w : t * 18);
+    if (s.art === 'feder') { st.fillStyle = F[1]; st.fillRect(-15, -4, 24, 8); st.fillStyle = F[0]; st.fillRect(-15, -1, 30, 3); }
+    else { st.fillStyle = '#6a4418'; st.fillRect(-10, -6, 20, 12); st.fillStyle = F[1]; st.fillRect(-8, -4, 16, 8); st.fillStyle = F[0]; st.fillRect(3, -8, 6, 16); }
+    st.restore();
+  } else if (s.art === 'note') {
+    st.font = 'bold 27px ' + SCHRIFT; st.textAlign = 'center'; st.textBaseline = 'middle'; st.lineWidth = 5; st.strokeStyle = '#701a38';
+    const n = s.id % 2 ? '♪' : '♫', ny = y + Math.sin(t * 16) * 5; st.strokeText(n, x, ny); st.fillStyle = F[0]; st.fillText(n, x, ny);
   } else {
     st.fillStyle = F[1]; st.globalAlpha = 0.5; st.beginPath(); st.arc(x, y, 12 + Math.sin(t * 30) * 2, 0, 7); st.fill(); st.globalAlpha = 1;
     st.fillStyle = F[1]; st.fillRect(x - 6, y - 6, 12, 12); st.fillStyle = F[0]; st.fillRect(x - 3, y - 3, 6, 6);
@@ -623,7 +775,7 @@ function maleDunkelheit(st, szene, ansicht, t) {
 function maleMiniFeld(szene, x, y) {
   const st = szene.mini.getContext('2d'), f = szene.karte.boden[y][x], L = LANDSCHAFT[szene.look];
   let farbe = null;
-  if (f === '#') farbe = szene.look === 'wiese' ? '#8a92a6' : L.wand[2];
+  if (f === '#') farbe = L.felsSteht ? '#8a92a6' : L.wand[2];
   else if (f === '.' || f === '*') farbe = L.gras[0];
   else if (f === ',') farbe = L.weg[0];
   else if (f === '_') farbe = L.stein[0];
@@ -633,7 +785,7 @@ function maleMiniFeld(szene, x, y) {
   else if (f === 'T') farbe = L.gras[3];
   for (const o of szene.karte.objekte) {
     if (o.art !== 'tor' || !o.zellen.some(function (z) { return z[0] === x && z[1] === y; })) continue;
-    farbe = o.daten.look === 'bruecke' ? (o.offen ? '#c08a4e' : null) : o.offen ? L.stein[0] : '#7a4a22';
+    farbe = o.daten.look === 'bruecke' ? (o.offen ? '#c08a4e' : null) : o.offen ? L.stein[0] : { eis: '#ffffff', ranken: '#1f4a30' }[o.daten.look] || '#7a4a22';
   }
   st.clearRect(x, y, 1, 1);
   if (farbe) { st.fillStyle = farbe; st.fillRect(x, y, 1, 1); }
@@ -670,18 +822,31 @@ function maleMini(st, szene, ansicht, ich, t) {
     else if (o.art === 'lager' && ansicht.o[o.id]) punkt(o.x, o.y, 2, '#ff8a2b');
     else if (o.art === 'truhe' && !ansicht.o[o.id]) punkt(o.x, o.y, 2, '#d8971c');
     else if (o.art === 'lift') punkt(o.x, o.y, 2, '#a8e4ff');
+    else if (o.art === 'spiegel') punkt(o.x, o.y, 1.5, '#bfeaff');
+    else if (o.art === 'feuer' && !ansicht.o[o.id]) punkt(o.x, o.y, 1.5, '#ffb13f');
+  }
+  for (const o of szene.karte.objekte) {
+    const s = o.art === 'folger' ? ansicht.o[o.id] : null;
+    if (s && !s[3] && (s[2] || istEntdeckt(szene, s[0], s[1]))) punkt(s[0], s[1], 2, '#fff2b0');
   }
   for (const w of ansicht.wesen) if (istEntdeckt(szene, w.x, w.y) && !(szene.dunkel && w.schlaeft)) punkt(w.x, w.y, HIMMEL.WESEN[w.typ].gross ? 3 : 1.5, '#ff5470');
-  for (const z of questZiele(szene, ansicht)) { const an = Math.sin(t * 5) > -0.3; if (an) punkt(z.x, z.y, 3, '#ffd23f'); }
+  for (const z of questZiele(szene, ansicht, ich)) { const an = Math.sin(t * 5) > -0.3; if (an) punkt(z.x, z.y, 3, '#ffd23f'); }
   for (const p of szene.pings) punkt(p.x, p.y, 3 + Math.sin(t * 10) * 1.5, p.farbe);
   for (const h of ansicht.helden) if (h.da) punkt(h.x, h.y, h.id === ich ? 3 : 2.5, h.ko ? '#ff5470' : h.farbe);
 }
 
 /* Wo geht es weiter? Nur für die Hauptaufgaben, die gerade laufen */
-function questZiele(szene, ansicht) {
+function questZiele(szene, ansicht, ich) {
   const ziele = [];
   for (const q of szene.level.quests) {
-    if (q.freiwillig || !q.ort || ansicht.q[q.id] === undefined || ansicht.q[q.id] >= q.anzahl) continue;
+    if (ansicht.q[q.id] === undefined || ansicht.q[q.id] >= q.anzahl) continue;
+    // Läuft mir ein Küken nach, zeigt der Pfeil nach Hause
+    if (q.zaehlt.indexOf('gebracht:') === 0) {
+      const mit = szene.karte.objekte.find(function (o) { const s = o.art === 'folger' && o.daten.was === q.zaehlt.slice(9) && ansicht.o[o.id]; return s && s[2] && s[2] === ich && !s[3]; });
+      if (mit) { const o = szene.objektNach[mit.daten.ziel]; ziele.push({ x: o.x, y: o.y }); }
+      continue;
+    }
+    if (q.freiwillig || !q.ort) continue;
     let o = szene.objektNach[q.ort];
     // Gibt es mehrere davon (vier Feuer, drei Bergleute …), zeigt der Pfeil auf eins, das noch fehlt
     if (o && ansicht.o[o.id] && ['feuer', 'gefangener', 'hebel', 'fund'].indexOf(o.art) !== -1) {
@@ -707,7 +872,7 @@ function maleWegweiser(st, szene, ansicht, ich, t) {
     if (text) { st.font = '20px ' + SCHRIFT; st.textAlign = 'center'; st.textBaseline = 'middle'; st.fillText(text, X - Math.cos(w) * 28, Y - Math.sin(w) * 28); }
     return true;
   };
-  for (const z of questZiele(szene, ansicht)) {
+  for (const z of questZiele(szene, ansicht, ich.id)) {
     if (!pfeil(z.x, z.y, '#ffd23f', '⭐') && !z.ruft && Math.hypot(z.x - ich.x, z.y - ich.y) > 1.8) {
       const x = bildX(szene, z.x), y = bildY(szene, z.y) - 96 - Math.abs(Math.sin(t * 4)) * 8;
       st.fillStyle = 'rgba(14,12,34,.7)'; st.beginPath(); st.moveTo(x, y + 20); st.lineTo(x - 17, y - 9); st.lineTo(x + 17, y - 9); st.fill();
@@ -794,7 +959,7 @@ function malePings(st, szene, ansicht, t, dt) {
 }
 
 const SIGNAL_BILD = { daumen: '👍', hilfe: '🆘', party: '🎉', warte: '⏳' };
-const GRUND_TEXT = { panzer: 'Panzer!', dunkel: 'zu dunkel!' };
+const GRUND_TEXT = { panzer: 'Panzer!', dunkel: 'zu dunkel!', rost: 'Rostschicht!' };
 
 /* Ein Ereignis der Regeln wird sichtbar */
 function effektFuer(szene, e, ansicht, ich) {
@@ -827,24 +992,48 @@ function effektFuer(szene, e, ansicht, ich) {
     case 'sprung': for (let i = 0; i < 12; i++) funke(szene, e.x + (e.zx - e.x) * i / 12, e.y + (e.zy - e.y) * i / 12, '#dff1fd', 0.5); break;
     case 'kette': blitz(szene, e.punkte, '#ffc845', 0.4); break;
     case 'faehigkeit': {
-      const F = { schildwall: '#8fc6ff', donnerruf: '#ffb13f', heilregen: '#8df58a', aufwind: '#c8ffe8', eiswolke: null, windsprung: null, dreifachpfeil: null, kettenblitz: null }[e.was];
+      const F = { schildwall: '#8fc6ff', donnerruf: '#ffb13f', heilregen: '#8df58a', aufwind: '#c8ffe8', wirbeltanz: '#b4dfe6', mutlied: '#ffd23f', schlaflied: '#c9a8ff' }[e.was];
       if (F) { ring(szene, e.x, e.y, e.r, F, 0.7, true); ring(szene, e.x, e.y, e.r * 0.7, F, 0.5, true); }
       if (e.was === 'heilregen') for (let i = 0; i < 26; i++) funke(szene, e.x + (Math.random() - 0.5) * e.r * 1.6, e.y - 1 + (Math.random() - 0.5) * e.r * 1.2, i % 2 ? '#8df58a' : '#c9f0ff', 0.4);
+      if (e.was === 'wirbeltanz') for (let i = 0; i < 24; i++) { const w = i / 24 * 6.28; funke(szene, e.x + Math.cos(w) * e.r * 0.8, e.y + Math.sin(w) * e.r * 0.7, i % 2 ? '#ffffff' : '#6aa3b4', 1); }
+      if (e.was === 'nebelschritt') { funken(szene, e.x, e.y - 0.3, ['#ffffff', '#dfe9f7', '#b1c2dc'], 26, 1.4); ring(szene, e.x, e.y, 1.6, '#ffffff', 0.5); }
+      if (e.was === 'schlaflied') zahl(szene, e.x, e.y - 0.8, '💤', '#ffffff', 28);
+      if (e.was === 'mutlied') zahl(szene, e.x, e.y - 0.8, '🎶', '#ffffff', 28);
+      if (e.was === 'sturmfalke' || e.was === 'blitzturm') { ring(szene, e.x, e.y, 1.3, '#ffe98a', 0.5); funken(szene, e.x, e.y - 0.6, ['#ffffff', '#ffe98a'], 12, 1.2); }
       if (e.was === 'donnerruf') szene.wackeln = Math.max(szene.wackeln, 0.25);
       break;
     }
-    case 'einschlag': ring(szene, e.x, e.y, e.r, e.zone === 'stoss' ? '#ffb13f' : '#ffffff', 0.4, true); funken(szene, e.x, e.y, e.zone === 'stoss' ? ['#a07850', '#d8b888'] : ['#ffffff', '#86d0f7'], e.zone === 'stoss' ? 26 : 12, 1.8); if (e.zone === 'stoss') szene.wackeln = Math.max(szene.wackeln, 0.5); break;
+    case 'einschlag': if (e.zone === 'kapsel' || e.zone === 'knall') {
+        ring(szene, e.x, e.y, e.r, '#ffb13f', 0.45, true); funken(szene, e.x, e.y - 0.2, ['#ffc845', '#ff8a2b', '#ffffff', '#7a8cad'], 30, 2.4); zahl(szene, e.x, e.y - 0.4, 'Knall!', '#ffd23f', 24);
+        szene.wackeln = Math.max(szene.wackeln, 0.3); break;
+      }
+      ring(szene, e.x, e.y, e.r, e.zone === 'stoss' ? '#ffb13f' : '#ffffff', 0.4, true); funken(szene, e.x, e.y, e.zone === 'stoss' ? ['#a07850', '#d8b888'] : ['#ffffff', '#86d0f7'], e.zone === 'stoss' ? 26 : 12, 1.8); if (e.zone === 'stoss') szene.wackeln = Math.max(szene.wackeln, 0.5); break;
     case 'wach': zahl(szene, e.x, e.y - 0.5, '!', '#ff7a8c', 28); break;
     case 'erscheint': ring(szene, e.x, e.y, 1, '#a273f0', 0.5); funken(szene, e.x, e.y - 0.3, ['#6d42b8', '#d9b8ff'], 10, 1.2); break;
     case 'prallt': szene.wackeln = Math.max(szene.wackeln, 0.6); funken(szene, e.x, e.y - 0.3, ['#d8b888', '#ffffff'], 22, 2); zahl(szene, e.x, e.y - 1, 'Bumm!', '#ffd23f', 26); break;
     case 'phase': szene.wackeln = 0.7; ring(szene, e.x, e.y - 0.8, 4, '#86d0f7', 0.9); break;
     case 'schildbricht': szene.wackeln = 1; for (const v of e.von || []) blitz(szene, [[v[0], v[1] - 1.4], [e.x, e.y - 0.6]], '#ffe95c', 0.8); funken(szene, e.x, e.y - 0.8, ['#bfe4ff', '#ffffff'], 50, 3); zahl(szene, e.x, e.y - 1.8, 'Jetzt drauf!', '#ffd23f', 30); break;
+    case 'ausdemnebel': zahl(szene, e.x, e.y - 1, 'Überrascht!', '#b4dfe6', 24); break;
+    case 'sturz': ring(szene, e.x, e.y, 1.2, '#ffffff', 0.35); funken(szene, e.x, e.y - 0.5, ['#b07a44', '#ffffff', '#f3dcb0'], 18, 1.8); break;
+    case 'pick': funken(szene, e.x, e.y - 0.5, ['#ffffff', '#b07a44'], 5, 1); break;
+    case 'helferweg': funken(szene, e.x, e.y - 0.6, ['#ffffff', '#dfe9f7'], 10, 1); break;
+    case 'ruft': zahl(szene, e.x, e.y - 2, 'Zu Hilfe!', '#ff9a8a', 22); break;
+    case 'fliegtauf': szene.wackeln = Math.max(szene.wackeln, 0.4); funken(szene, e.x, e.y, ['#ffffff', '#c9f0ff'], 30, 2.4); break;
+    case 'landet': szene.wackeln = 0.9; break;
+    case 'weich': zahl(szene, e.x, e.y - 1.8, 'Weich — jetzt drauf!', '#ffd23f', 28); funken(szene, e.x, e.y - 1, ['#ff8a2b', '#ffd23f'], 26, 2); break;
+    case 'verglueht': ring(szene, e.x, e.y, 1.2, '#ffb13f', 0.8); funken(szene, e.x, e.y - 0.3, ['#ff8a2b', '#ffd23f'], 14, 1.2); break;
+    case 'augeauf': ring(szene, e.x, e.y - 0.3, 1.6, '#ffe45c', 0.7); funken(szene, e.x, e.y - 0.4, ['#ffe45c', '#ffffff'], 20, 1.6); break;
+    case 'spiegel': funken(szene, e.x, e.y - 0.4, ['#ffffff', '#bfeaff'], 8, 1); break;
+    case 'hebelzurueck': zahl(szene, e.x, e.y - 0.4, 'Zu langsam!', '#ff9a8a', 18); break;
+    case 'folgt': zahl(szene, e.x, e.y - 0.5, '♥', '#ff7ab8', 26); break;
+    case 'gebracht': funken(szene, e.x, e.y - 0.5, ['#ff7ab8', '#ffffff', '#ffd23f'], 26, 1.8); zahl(szene, e.x, e.y - 1, 'Zu Hause!', '#ffd23f', 26); break;
     case 'gold': zahl(szene, e.x, e.y, '+' + e.wert + ' 🪙', '#ffd23f', 17); break;
     case 'truhe': funken(szene, e.x, e.y - 0.5, ['#ffd23f', '#fff3b0', '#ffffff'], 30, 2); ring(szene, e.x, e.y, 1.4, '#ffd23f', 0.6); break;
     case 'fund': funken(szene, e.x, e.y - 0.4, ['#ffffff', '#ffd23f', '#8fd8ff'], 16, 1.4); break;
     case 'gerettet': case 'feuer': case 'lager': funken(szene, e.x, e.y - 0.5, ['#ffd23f', '#ff8a2b', '#ffffff'], 24, 1.7); ring(szene, e.x, e.y, 2, '#ffc845', 0.7); break;
     case 'falsch': zahl(szene, e.x, e.y - 0.4, 'Klack … falsch!', '#ff7a8c', 20); break;
-    case 'lift': for (const p of [[e.x, e.y], [e.zx, e.zy]]) { ring(szene, p[0], p[1], 1.4, '#a8e4ff', 0.6); funken(szene, p[0], p[1] - 0.5, ['#ffffff', '#a8e4ff'], 18, 1.6); } break;
+    case 'lift': if (e.look === 'pilz') zahl(szene, e.x, e.y - 0.6, 'Boing!', '#ffd8cc', 26);
+      for (const p of [[e.x, e.y], [e.zx, e.zy]]) { ring(szene, p[0], p[1], 1.4, '#a8e4ff', 0.6); funken(szene, p[0], p[1] - 0.5, ['#ffffff', '#a8e4ff'], 18, 1.6); } break;
     case 'herztreffer': szene.warnt.herz = Z + 0.3; funken(szene, e.x, e.y - 1, ['#ff7a8c', '#ffffff'], 6, 1.2); break;
     case 'oeffnet': ring(szene, e.x, e.y, 1.8, '#ffe98a', 0.7); break;
     case 'signal': szene.blasen[e.held] = { text: SIGNAL_BILD[e.zeichen] || '👍', bis: Z + 2.6 }; break;

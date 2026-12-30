@@ -177,6 +177,20 @@ console.log('\n=== TEST: Platten, Kisten, Hebel, Runen, Schlüssel ===');
   p.pruefe(z.objektNach.d.an, 'mit Schlüssel geht es auf');
 }
 
+console.log('\n=== TEST: Abstellen ===');
+{
+  const leute = { K: { art: 'tragbar', id: 'k', licht: 5 }, N: { art: 'npc', id: 'n', name: 'Kuno', look: 'kuno', texte: [{ text: 'Hallo' }] }, P: { art: 'platte', id: 'p' }, X: { art: 'truhe', id: 'x' } };
+  const z = spiel(insel(['SK........', '...N...P..', '......X...', '..........'], leute), ['windpfeil']);
+  const h = z.helden[0], k = z.objektNach.k;
+  const stelleAuf = (id) => { h.x = k.x; h.y = k.y; H.benutze(z, h, k); h.x = z.objektNach[id].x; h.y = z.objektNach[id].y; H.rechne(z); H.befehl(z, 'h0', { art: 'abstellen' }); return Math.hypot(k.x - z.objektNach[id].x, k.y - z.objektNach[id].y); };
+  p.pruefe(stelleAuf('n') >= 1 && stelleAuf('n') < 2.3, 'auf einer Person lässt sich nichts abstellen — es landet daneben');
+  p.pruefe(stelleAuf('x') >= 1, 'auf einer Truhe auch nicht');
+  p.gleich(stelleAuf('p'), 0, 'auf einer Platte schon, und zwar genau darauf');
+  const eng = spiel(insel(['SK#', '##C', 'N##'], leute), ['windpfeil']), e = eng.helden[0], ke = eng.objektNach.k;
+  e.x = ke.x; e.y = ke.y; H.benutze(eng, e, ke); e.x = eng.objektNach.n.x; e.y = eng.objektNach.n.y;
+  p.pruefe(H.befehl(eng, 'h0', { art: 'abstellen' }).ok && !e.traegt, 'ist gar kein Platz daneben, bleibt es eben dort stehen');
+}
+
 console.log('\n=== TEST: Truhen — jeder bekommt etwas ===');
 {
   const z = spiel(insel(['SX....', '......'], { X: { art: 'truhe', id: 'x', gold: 30, selten: 2 } }), ['sturmschild', 'windpfeil', 'blitzweber']);
@@ -200,6 +214,7 @@ console.log('\n=== TEST: Verteidigen ===');
   z.helden[0].hpMax = z.helden[0].hp = 1e6; z.helden[0].angriffAb = 1e9;
   e = laufe(z, 40);        // steht weit weg am Start und schaut nur zu
   p.pruefe(e.some((x) => x.art === 'zurueck' && x.grund === 'herz') && z.objektNach.herz.hp > 0, 'fällt das Herz, beginnt die Welle neu — mit frischem Herz');
+  p.pruefe(z.objektNach.herz.hpMax > 60 && z.objektNach.herz.hpMax <= 60 * (1 + H.HERZ_MUT * H.MUT_MAX), 'und jedes Mal hält es ein bisschen mehr aus (' + z.objektNach.herz.hpMax + ' statt 60)');
 }
 
 console.log('\n=== TEST: Der Sturmfürst ===');
@@ -215,6 +230,100 @@ console.log('\n=== TEST: Der Sturmfürst ===');
   p.pruefe(hat(laufe(z, 0.3), 'schildbricht') && !f.schild, 'beide zugleich: der Schild bricht');
   H.schadeWesen(z, f, 1e5, z.helden[0]);
   p.gleich([f.phase, f.schild, f.hp > 0], [1, true, true], 'bei zwei Dritteln kommt der Schild zurück (auch bei Riesentreffern)');
+}
+
+console.log('\n=== TEST: Falkenruf, Funkentüftler, Nebeltänzer, Liederfink ===');
+{
+  const w = { w: { wesen: 'donnerkaefer', gruppe: 'g' } };
+  const mit = (k, ep, n) => spiel(insel(['S..w.w.w..', '..........', '..........'], w), Array(n || 1).fill(k), { held: { ep: ep } });
+  const kann = (z, nr, mehr) => H.befehl(z, 'h0', Object.assign({ art: 'faehigkeit', nr: nr }, mehr));
+  let z = mit('falkenruf', 0);
+  const voll = z.wesen.map((x) => x.hp);
+  z.helden[0].angriffAb = 1e9;
+  p.pruefe(kann(z, 0).ok && z.begleiter.length === 1, 'der Sturmfalke kommt');
+  let e = laufe(z, 5);
+  p.pruefe(z.wesen.length < 3 || z.wesen.some((x, i) => x.hp < voll[i]), 'und kämpft von allein');
+  p.gleich(H.ansicht(z).begleiter.map((b) => [b.art, b.held]), [['falke', 'h0']], 'alle sehen ihn');
+  laufe(z, 25); p.gleich(z.begleiter.length, 0, 'danach fliegt er wieder weg');
+  z = mit('falkenruf', 300); const h1 = z.wesen[0].hp;
+  p.pruefe(kann(z, 1).ok && z.wesen[0].hp < h1 && z.wesen[0].benommenBis > z.zeit, 'Sturzflug: Schaden und benommen');
+  z = mit('tueftler', 0); kann(z, 0);
+  const T = z.begleiter[0], wo = [T.x, T.y];
+  z.helden[0].angriffAb = 1e9; e = laufe(z, 4);
+  p.pruefe(e.some((x) => x.art === 'schuss' && x.geschoss === 'funke') && T.x === wo[0] && T.y === wo[1], 'der Blitzturm steht fest und schießt');
+  z.helden[0].pausen && z.helden[0].pausen.fill(0); kann(z, 0);
+  p.pruefe(z.begleiter.length <= 1, 'es gibt immer nur einen Turm');
+  z = mit('tueftler', 300); const h2 = z.wesen.map((x) => x.hp);
+  kann(z, 1, { x: 5.5, y: 0.5 });
+  p.gleich(z.wesen.map((x) => x.hp), h2, 'die Knallkapsel wartet erst');
+  e = laufe(z, 1.2);
+  p.pruefe(e.some((x) => x.art === 'einschlag' && x.zone === 'kapsel') && z.wesen.some((x) => x.benommenBis > 0), 'dann knallt sie');
+  p.pruefe(z.helden[0].hp > z.helden[0].hpMax * 0.7, 'dem Tüftler selbst tut sie nichts');
+  z = mit('nebeltaenzer', 0); z.helden[0].x = 2.9; const h3 = z.wesen[0].hp, x3 = z.wesen[0].x;
+  p.pruefe(kann(z, 0).ok && z.wesen[0].hp < h3 && z.wesen[0].x > x3, 'Wirbeltanz trifft und schubst');
+  z = mit('nebeltaenzer', 300); kann(z, 1);
+  e = laufe(z, 2);
+  p.pruefe(z.wesen.every((x) => !x.wach) && H.ansicht(z).helden[0].nebel, 'im Nebelschritt bemerkt einen kein Wesen');
+  H.befehl(z, 'h0', { art: 'angriff', id: z.wesen[0].id }); e = laufe(z, 1.8);
+  p.pruefe(hat(e, 'ausdemnebel') && !H.ansicht(z).helden[0].nebel, 'der erste Treffer kommt überraschend und beendet ihn');
+  z = mit('liederfink', 300, 2); const k0 = H.kraft(z, z.helden[1]);
+  kann(z, 0);
+  p.pruefe(H.kraft(z, z.helden[1]) > k0 * 1.3 && H.ansicht(z).helden[1].mut, 'das Mutlied macht auch die anderen stark');
+  z = mit('liederfink', 300); z.helden[0].x = 4; kann(z, 1);
+  p.pruefe(z.wesen.filter((x) => x.benommenBis > z.zeit + 3).length >= 2, 'das Schlaflied schläfert ein');
+}
+
+console.log('\n=== TEST: Küken, Lichtstrahlen, Aufzieh-Hebel ===');
+{
+  const K = insel(['S.k.......', '..........', '.........n'], { k: { art: 'folger', id: 'kueken', was: 'kueken', ziel: 'nest', name: 'Küken' }, n: { art: 'gebiet', id: 'nest', radius: 1 } });
+  let z = spiel(K, ['windpfeil']);
+  const o = z.objekte.find((x) => x.art === 'folger');
+  laufe(z, 1); p.pruefe(!o.folgt, 'das Küken wartet, bis jemand kommt');
+  H.befehl(z, 'h0', { art: 'geh', x: 2.5, y: 0.8 }); let e = laufe(z, 1.5);
+  p.pruefe(hat(e, 'folgt') && o.folgt === 'h0', 'dann läuft es ihm nach');
+  H.befehl(z, 'h0', { art: 'geh', x: 9.4, y: 2.3 }); e = laufe(z, 6);
+  p.pruefe(hat(e, 'gebracht') && z.zaehler['gebracht:kueken'] === 1 && o.an, 'bis ins Nest');
+  p.gleich(H.ansicht(z).o[o.id][3], 1, 'und das sehen auch die Geräte');
+
+  z = spiel(insel(['S.........', 'q...m.....', '..........', '....a.....'], { q: { art: 'strahler', id: 'q', richtung: 'osten' }, m: { art: 'spiegel', id: 'm' }, a: { art: 'auge', id: 'a' } }), ['windpfeil']);
+  laufe(z, 0.1); p.pruefe(!z.objektNach.a.an, 'der Spiegel lenkt das Licht erst in die falsche Richtung');
+  z.helden[0].x = 3.5; z.helden[0].y = 1.5; H.befehl(z, 'h0', { art: 'benutze', id: 'm' }); e = laufe(z, 0.5);
+  p.pruefe(z.objektNach.a.an && hat(e, 'augeauf'), 'gedreht trifft es das Sonnenauge');
+  const S = H.verfolgeStrahl(z.karte, z.objektNach.q, z.karte.objekte, (id) => H.ansicht(z).o[id] || 0);
+  p.gleich(S.punkte, z.strahlen[0], 'die Seite malt genau den Strahl, mit dem die Regeln rechnen');
+
+  z = spiel(insel(['Sh..t.....', '####t#####', '..........'], { h: { art: 'hebel', id: 'h', dauer: 4 }, t: { art: 'tor', id: 't' } }, { ausloeser: [{ waehrend: [{ an: ['h'] }], dann: [{ auf: 't' }] }] }), ['windpfeil', 'windpfeil']);
+  H.befehl(z, 'h0', { art: 'benutze', id: 'h' }); laufe(z, 1);
+  const rest = H.ansicht(z).o.h;
+  p.pruefe(z.objektNach.h.an && rest > 0.5 && rest < 1, 'der Aufzieh-Hebel läuft ab (' + rest + ')');
+  e = laufe(z, 4); p.pruefe(!z.objektNach.h.an && hat(e, 'hebelzurueck'), 'und springt zurück');
+}
+
+console.log('\n=== TEST: Rostkoloss, Kälte und der Frostdrache ===');
+{
+  let z = spiel(insel(['S.........', 'q.........', '.......R..', '..........'], { q: { art: 'strahler', id: 'q', richtung: 'osten' }, R: { wesen: 'rostkoloss', gruppe: 'g' } }), ['windpfeil']);
+  const r = z.wesen[0]; z.helden[0].hpMax = z.helden[0].hp = 1e6;
+  let hp = r.hp; H.schadeWesen(z, r, 100, z.helden[0]); const hart = hp - r.hp;
+  r.x = 6.5; r.y = 1.5; laufe(z, 0.1); hp = r.hp; H.schadeWesen(z, r, 100, z.helden[0]);
+  p.pruefe(hp - r.hp > hart * 4, 'im Sonnenstrahl wird der Rostkoloss weich (' + Math.round(hart) + ' → ' + Math.round(hp - r.hp) + ')');
+  p.pruefe(H.ansicht(z).wesen[0].weich, 'und das sieht man ihm an');
+
+  z = spiel(insel(['S.................C', '...................', '...................'], {}, { kaelte: true }), ['windpfeil']);
+  const h = z.helden[0]; let e = laufe(z, 120);
+  p.pruefe(hat(e, 'friert') && h.warm === 0, 'ohne Feuer wird einem kalt');
+  p.pruefe(!h.ko && h.hp >= h.hpMax * 0.29 && h.hp < h.hpMax, 'aber k. o. geht davon niemand');
+  H.heile(z, h, 9999); e = H.nimmEreignisse(z).filter((x) => x.art === 'heilung');
+  p.pruefe(e.length === 1 && Number.isInteger(e[0].wert) && Number.isInteger(H.ansicht(z).helden[0].hp), 'auch danach stehen nur ganze Zahlen auf dem Bildschirm');
+  h.x = 17.5; laufe(z, 4); p.gleich(h.warm, 1, 'am Lagerfeuer ist man schnell wieder warm');
+
+  z = spiel(insel(['S........g', '..........', '....F.....', '..........', '..........'], { F: { wesen: 'frostdrache', gruppe: 'f' }, g: { art: 'tragbar', id: 'glut', licht: 4, look: 'glut' } }, { kaelte: true }), ['sturmschild']);
+  const d = z.wesen[0], g = z.objektNach.glut; z.helden[0].hpMax = z.helden[0].hp = 1e6;
+  laufe(z, 0.2); hp = d.hp; H.schadeWesen(z, d, 100, z.helden[0]);
+  p.gleich([d.schild, d.hp], [true, hp], 'die Eiskette hält alles ab');
+  z.helden[0].x = 9.4; z.helden[0].y = 0.6; H.befehl(z, 'h0', { art: 'benutze', id: 'glut' }); laufe(z, 0.1);
+  z.helden[0].x = d.x + 1.5; z.helden[0].y = d.y; e = laufe(z, 1.6);
+  p.pruefe(hat(e, 'schildbricht') && !d.schild, 'die Glut schmilzt sie');
+  p.pruefe(!z.helden[0].traegt && g.x === 9.5 && g.y === 0.5, 'danach liegt die Glut wieder an ihrem Platz');
 }
 
 console.log('\n=== TEST: Einschlafen, wiederkommen, Zufall ===');
@@ -238,7 +347,7 @@ console.log('\n=== TEST: Klein genug fürs WLAN, schnell genug für einen kleine
 {
   const L = H.LEVEL[H.LEVEL.length - 1];
   let groesste = 0, zeit = 0, schritte = 0, meiste = 0;
-  const spieler = H.KLASSEN_REIHE.map((k, i) => ({ id: 'h' + i, name: 'Kind' + i, avatar: '🦊', held: Object.assign(H.neuerHeld(k), { ep: 900 }) }));
+  const spieler = H.KLASSEN_REIHE.slice(4).map((k, i) => ({ id: 'h' + i, name: 'Kind' + i, avatar: '🦊', held: Object.assign(H.neuerHeld(k), { ep: 900 }) }));
   const z = H.neuesSpiel(L, spieler, 5, { schwierigkeit: 'schwer' });
   // Schlimmer, als es je wird: 40 wache Wesen auf einmal, alle suchen Wege
   for (let i = 0; i < 40; i++) H.neuesWesen(z, ['wirbelwicht', 'hagelwerfer', 'donnerkaefer', 'blitzbrut'][i % 4], 19.5 + i % 9, 34.5 + Math.floor(i / 9), 'viele').wach = true;

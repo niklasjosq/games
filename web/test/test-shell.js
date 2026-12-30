@@ -265,10 +265,10 @@ console.log('\n=== TEST: Reiter und Kacheln ===');
   pruefe(inseln().innerHTML.indexOf('Noch nicht gespielt') !== -1, 'ohne Held steht dort »Noch nicht gespielt«');
   w.lauf(`schreibeSpeicher("p.${emma.profil.id}.himmelsinseln.held", { v: 1, stufe: 4, level: { windhafen: {}, kristallgrotten: {} } })`);
   w.lauf('zeigeHauptmenue()');
-  pruefe(inseln().innerHTML.indexOf('Stufe 4 · 2 von 3 Splittern') !== -1, 'mit Held stehen Stufe und Splitter da');
+  pruefe(inseln().innerHTML.indexOf('Stufe 4 · 2 von 6 Splittern') !== -1, 'mit Held stehen Stufe und Splitter da');
   w.lauf(`schreibeSpeicher("p.${emma.profil.id}.himmelsinseln.held", { stufe: "<img src=x>" })`);
   w.lauf('zeigeHauptmenue()');
-  pruefe(inseln().innerHTML.indexOf('<img src=x>') === -1 && inseln().innerHTML.indexOf('Stufe 1 · 0 von 3') !== -1,
+  pruefe(inseln().innerHTML.indexOf('<img src=x>') === -1 && inseln().innerHTML.indexOf('Stufe 1 · 0 von 6') !== -1,
          'ein kaputter Held bringt die Startseite nicht durcheinander');
   pruefe(w.el.kacheln.children[0].innerHTML.indexOf('Heimnetz') === -1,
          'beim Nikolaus steht nichts von Heimnetz');

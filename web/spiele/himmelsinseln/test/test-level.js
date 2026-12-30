@@ -56,7 +56,7 @@ for (const l of H.LEVEL) {
 }
 
 console.log('\n=== TEST: Bots spielen jedes Level durch ===');
-const banden = H.KLASSEN_REIHE.map((k) => [k]).concat([['sturmschild', 'tauhueter'], ['windpfeil', 'blitzweber'], H.KLASSEN_REIHE.slice()]);
+const banden = H.KLASSEN_REIHE.map((k) => [k]).concat([['sturmschild', 'tauhueter'], ['windpfeil', 'blitzweber'], ['falkenruf', 'nebeltaenzer'], ['tueftler', 'liederfink'], H.KLASSEN_REIHE.slice(0, 4), H.KLASSEN_REIHE.slice(4)]);
 for (const l of H.LEVEL) {
   for (const b of banden) {
     const z = spieleDurch(H, l, b);
@@ -68,7 +68,7 @@ for (const l of H.LEVEL) {
   p.pruefe(!faul.ergebnis, l.name + ': wer nichts tut, schafft es auch nicht');
 }
 for (const s of H.SCHWIERIGKEITEN_REIHE) {
-  const z = spieleDurch(H, H.LEVEL[H.LEVEL.length - 1], H.KLASSEN_REIHE.slice(), { schwierigkeit: s });
+  const z = spieleDurch(H, H.LEVEL[H.LEVEL.length - 1], H.KLASSEN_REIHE.slice(0, 4), { schwierigkeit: s });
   p.pruefe(z.ergebnis, 'das letzte Level geht auch auf ' + H.SCHWIERIGKEITEN[s].name + (z.ergebnis ? ' (' + z.rueckschlaege + '-mal zurück zum Lager)' : ''));
 }
 p.ende();

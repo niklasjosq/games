@@ -20,8 +20,9 @@ body { background: radial-gradient(ellipse at 50% -10%, #2f6fb8 0%, #16386f 40%,
 .lagerhinweis { min-height: 24px; text-align: center; color: #ffd7a0; font-weight: 700; margin: 6px 0; }
 
 /* ---------- Klassen ---------- */
-.klassenwahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
-.klassenwahl.gross { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+/* höchstens vier nebeneinander: acht Klassen sind dann zwei volle Reihen */
+.klassenwahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(118px, 21%), 1fr)); gap: 10px; }
+.klassenwahl.gross { grid-template-columns: repeat(auto-fit, minmax(max(190px, 21%), 1fr)); }
 .klassenknopf { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 16px; border: 2px solid var(--rand); background: rgba(0, 0, 0, .22); transition: transform .1s, border-color .15s; }
 .klassenknopf:hover:not(:disabled) { transform: translateY(-2px); }
 .klassenknopf.gewaehlt { border-color: var(--kompass); background: rgba(255, 210, 63, .14); }
@@ -121,11 +122,16 @@ button:disabled { opacity: .5; cursor: default; }
 .hudbalken .leben { height: calc(18 * var(--e)); }
 .hudbalken .leben span { position: absolute; inset: 0; text-align: center; font-size: calc(13 * var(--e)); font-weight: 800; line-height: calc(18 * var(--e)); text-shadow: 0 1px 2px #000; }
 .hudbalken .ep { height: calc(7 * var(--e)); }
+.hudbalken .warm { height: calc(9 * var(--e)); }
+.balken.warm i { background: linear-gradient(180deg, #ffd08a, #ff8a2b); }
+.balken.warm.kalt i { background: linear-gradient(180deg, #ffffff, #86d0f7); }
+.balken.warm.kalt { box-shadow: 0 0 0 calc(2 * var(--e)) #86d0f7; }
 .hudzeile { display: flex; gap: calc(10 * var(--e)); font-size: calc(14 * var(--e)); }
 .hudzeile span { white-space: nowrap; }
 .hudzeile b { color: var(--kompass); }
 
 .hudteam { position: absolute; left: calc(12 * var(--e)); top: calc(86 * var(--e)); display: grid; gap: calc(5 * var(--e)); pointer-events: none; }
+.hudteam.tiefer { top: calc(100 * var(--e)); }     /* mit Wärmebalken ist die Heldenkarte höher */
 .teamkind { display: flex; align-items: center; gap: calc(6 * var(--e)); padding: calc(4 * var(--e)) calc(8 * var(--e)); border-radius: calc(10 * var(--e)); background: rgba(12, 14, 40, .62); border-left: calc(4 * var(--e)) solid #fff; font-size: calc(13 * var(--e)); }
 .teamkind .balken { width: calc(70 * var(--e)); height: calc(7 * var(--e)); }
 .teamkind.weg { opacity: .5; }
