@@ -2,7 +2,7 @@
 
 Eine kleine Plattform fürs Heimnetz: Die Kinder öffnen im Browser eine Seite,
 wählen ihr Profil und finden dort **Spiele**, **Quiz**, **Schule** und
-**Konzentration** in je einem Reiter. Läuft auf einem Jetson Nano im Haus —
+**Konzentration** in je einem Reiter. Läuft auf einem eigenen Rechner im Haus —
 ohne Internet, ohne Anmeldung bei irgendeinem Dienst, ohne Datenbank.
 
 ```
@@ -29,16 +29,6 @@ python3 -m http.server 8000
 
 Dann im Browser `http://localhost:8000` öffnen. Mehr braucht es nicht — kein
 `npm install`, kein Build, keine Abhängigkeiten.
-
-Für den Jetson Nano im Heimnetz reicht ein Befehl:
-
-```bash
-./deploy/deploy-jetson.sh benutzer@jetson.local -i ~/.ssh/jetson
-```
-
-Danach läuft die Plattform dort auf **Port 8080** in einem eigenen, komplett
-abgeschotteten Container, der anderen Diensten auf dem Gerät nicht in die Quere
-kommt. Alle Einzelheiten: **[deploy/LIESMICH.md](deploy/LIESMICH.md)**
 
 ## Was gibt es?
 
@@ -203,9 +193,6 @@ web/                        ← das liefert der Webserver aus
                             + konzentration.js
 
 legacy/                     die alten Python-Spiele (nur Desktop)
-deploy/                     Deploy-Skript und Anleitung für den Jetson Nano
-Dockerfile, nginx.conf      das Image: nur web/ und ein nginx
-docker-compose*.yml         Betrieb auf dem Jetson (host bzw. bridge)
 tests.sh                    alle Selbsttests (braucht nur node)
 rauchtest.sh                jede Seite in echtem Chrome laden
 ```
@@ -262,8 +249,8 @@ testeUebungen(200)   // auf der Konzentrations-Seite: würfelt alle Übungen und
 ## Die alten Python-Spiele
 
 `nikolaus_spiel.py` und `nicecraft.py` liegen weiterhin in
-[`legacy/`](legacy/). Sie brauchen einen Desktop mit OpenGL und laufen deshalb
-**nicht** auf dem Jetson — dafür gibt es ja jetzt die Browser-Fassungen.
+[`legacy/`](legacy/). Sie brauchen einen Desktop mit OpenGL — für alle
+anderen Geräte gibt es ja jetzt die Browser-Fassungen.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -277,7 +264,6 @@ python legacy/nikolaus_spiel.py
 |---|---|
 | Die Plattform benutzen | Ein Browser. Sonst nichts. |
 | Lokal ausprobieren | Python 3 (für `python3 -m http.server`) |
-| Auf den Jetson ausrollen | Docker auf dem Mac, Docker auf dem Jetson, SSH-Zugang |
 | Die Tests laufen lassen | `node` (ohne Pakete), für den Rauchtest zusätzlich Chrome |
 | Die alten Python-Spiele | Python 3 mit `pygame` und `ursina`, siehe `legacy/` |
 

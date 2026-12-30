@@ -38,5 +38,5 @@ Warum? So funktioniert der Import ohne "Import Map". Import Maps kennen
 ältere Tablet-Browser noch nicht.
 
 Warum liegt die Bibliothek überhaupt im Repo?
-Damit die Plattform ohne Internet läuft — der Jetson Nano liefert alles
+Damit die Plattform ohne Internet läuft — der Rechner im Haus liefert alles
 selbst aus, die Geräte der Kinder brauchen keine Verbindung nach draußen.

@@ -33,5 +33,5 @@ python legacy/nicecraft.py
 - `nicecraft.py` schaltet Shader und OpenGL absichtlich auf einen sehr einfachen
   Modus (`gl-version 2 1`, `basic-shaders-only`). Ohne das startet es auf manchen
   Grafikkarten nicht.
-- **Auf dem Jetson Nano laufen diese beiden Dateien nicht** — dort läuft nur die
-  Web-Plattform. `ursina`/`panda3d` brauchen einen Desktop mit OpenGL.
+- `ursina`/`panda3d` brauchen einen Desktop mit OpenGL. Auf Tablets und kleinen
+  Rechnern läuft stattdessen die Web-Plattform.
