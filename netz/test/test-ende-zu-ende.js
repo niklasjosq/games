@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { baueServer, herkunftOk } = require(path.join(__dirname, '..', 'server.js'));
 const NEON = require(path.join(__dirname, '..', 'schiedsrichter', 'neon-waechter.js'));
+const INSELN = require(path.join(__dirname, '..', 'schiedsrichter', 'himmelsinseln.js'));
 
 let fehler = 0;
 function pruefe(bedingung, text) {
@@ -51,7 +52,7 @@ function schicke(optionen, inhalt) {
 function warte(ms) { return new Promise((f) => setTimeout(f, ms)); }
 
 /* Ein Kind am Browser: sammelt alle Nachrichten, wartet auf bestimmte */
-function kind(port, name, avatar, token) {
+function kind(port, name, avatar, token, dazu) {
   return new Promise(function (fertig, kaputt) {
     const ws = new WebSocket('ws://127.0.0.1:' + port + '/netz/ws');
     const k = {
@@ -71,7 +72,7 @@ function kind(port, name, avatar, token) {
     ws.onmessage = (e) => k.post.push(JSON.parse(e.data));
     ws.onerror = () => kaputt(new Error('WebSocket-Fehler'));
     ws.onopen = function () {
-      k.sag({ t: 'hallo', spiel: 'neon-waechter', version: NEON.version, name: name, avatar: avatar, token: token });
+      k.sag(Object.assign({ t: 'hallo', spiel: 'neon-waechter', version: NEON.version, name: name, avatar: avatar, token: token }, dazu));
       fertig(k);
     };
   });
@@ -151,6 +152,38 @@ async function los() {
 
   emma.ws.close();
   max2.ws.close();
+
+  /* ============================================================ */
+  console.log('\n=== TEST: Zwei Kinder fliegen nach Windhafen (Himmelsinseln) ===');
+  {
+    const H = INSELN.regeln, heldin = H.neuerHeld('blitzweber');
+    heldin.gold = 123; heldin.nr = 40;
+    const insel = { spiel: 'himmelsinseln', version: INSELN.version };
+    const lea = await kind(port, 'Lea', '🦉', undefined, Object.assign({ gepaeck: heldin }, insel));
+    const tim = await kind(port, 'Tim', '🐻', undefined, Object.assign({ gepaeck: H.neuerHeld('tauhueter') }, insel));
+    await lea.warteAuf((n) => n.t === 'willkommen');
+    lea.sag({ t: 'erstelle', optionen: { karte: 'windhafen', schwierigkeit: 'normal' } });
+    const raeume = await tim.warteAuf((n) => n.t === 'raumliste' && n.raeume.length === 1);
+    tim.sag({ t: 'betrete', code: raeume.raeume[0].code });
+    await lea.warteAuf((n) => n.t === 'raum' && n.raum.sitze.length === 2);
+    lea.sag({ t: 'starte' });
+    const erster = await tim.warteAuf((n) => n.t === 'stand');
+    gleich(erster.ansicht.helden.map((h) => [h.name, h.klasse, h.gold]), [['Lea', 'blitzweber', 123], ['Tim', 'tauhueter', 20]], 'beide sind mit ihren eigenen Helden da');
+
+    const leaId = lea.letzte('willkommen').du, ort = erster.ansicht.helden[0];
+    lea.sag({ t: 'befehl', befehl: { art: 'geh', x: ort.x + 2, y: ort.y } });
+    pruefe(await tim.warteAuf((n) => n.t === 'stand' && n.ansicht.helden[0].x > ort.x + 1), 'Lea läuft los, und Tim sieht es');
+    const v = tim.post.filter((n) => n.t === 'stand').length;
+    await warte(1000);
+    const bilder = tim.post.filter((n) => n.t === 'stand').length - v;
+    pruefe(bilder >= 16 && bilder <= 24, 'etwa 20 Bilder pro Sekunde (' + bilder + ')');
+    const zurueck = lea.post.filter((n) => n.t === 'stand').map((n) => n.ansicht.helden.find((h) => h.id === leaId).held).filter(Boolean);
+    pruefe(zurueck.length >= 1 && zurueck.length <= 5, 'Leas Held kommt etwa einmal pro Sekunde zurück (' + zurueck.length + '-mal)');
+    gleich([zurueck[0].gold, zurueck[0].klasse, zurueck[0].nr >= 40], [123, 'blitzweber', true], 'mit allem, was sie mitgebracht hat');
+    gleich(H.sauberHeld(zurueck[0]), zurueck[0], 'und genau so, wie ihn das Gerät speichern kann');
+    lea.ws.close();
+    tim.ws.close();
+  }
   await new Promise((f) => heim.halt(f));
 
   /* ============================================================ */

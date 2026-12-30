@@ -1,0 +1,177 @@
+/* ============================================================
+   HIMMELSINSELN — Aussehen der Seite rund um die Leinwand.
+   Das Grundgerüst steht in shared/basis.css.
+   ============================================================ */
+
+:root { --himmel: #6fd0ff; --kompass: #ffd23f; }
+body { background: radial-gradient(ellipse at 50% -10%, #2f6fb8 0%, #16386f 40%, #0a1434 100%); background-attachment: fixed; }
+
+.himmeltitel { text-shadow: 0 2px 0 #1a4a86, 0 0 24px rgba(111, 208, 255, .8); }
+#titelbild { width: 100%; max-width: 960px; border-radius: 22px; border: 3px solid rgba(255, 255, 255, .25); image-rendering: pixelated; }
+
+.startspalten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; width: 100%; align-items: start; }
+.lagerspalten { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 16px; width: 100%; align-items: start; }
+.startspalten .karte, .lagerspalten .karte { max-width: none; }
+@media (max-width: 860px) { .startspalten, .lagerspalten { grid-template-columns: minmax(0, 1fr); } }
+
+.fliesstext { line-height: 1.6; opacity: .95; }
+.fliesstext b { color: var(--kompass); }
+.grosszahl { font-size: 38px; font-weight: 800; text-align: center; color: var(--gelb); margin: 6px 0; }
+.lagerhinweis { min-height: 24px; text-align: center; color: #ffd7a0; font-weight: 700; margin: 6px 0; }
+
+/* ---------- Klassen ---------- */
+.klassenwahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.klassenwahl.gross { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.klassenknopf { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 16px; border: 2px solid var(--rand); background: rgba(0, 0, 0, .22); transition: transform .1s, border-color .15s; }
+.klassenknopf:hover:not(:disabled) { transform: translateY(-2px); }
+.klassenknopf.gewaehlt { border-color: var(--kompass); background: rgba(255, 210, 63, .14); }
+.klassenknopf:disabled { cursor: default; }
+.klassenknopf b { font-size: 16px; }
+.klassenknopf small { font-size: 14px; opacity: .85; line-height: 1.35; }
+.klassenknopf canvas { image-rendering: pixelated; }
+.klassenknopf .leise { opacity: .7; }
+
+/* ---------- Lexikon der Wesen ---------- */
+.lexikon { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.wesenkarte { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); font-size: 14px; line-height: 1.35; }
+.wesenkarte canvas { width: 64px; height: 64px; object-fit: contain; flex: none; image-rendering: pixelated; }
+.wesenkarte b { display: block; font-size: 16px; }
+.wesenkarte.geheim canvas { filter: brightness(0) opacity(.6); }
+
+/* ---------- Heldenbogen ---------- */
+.startheld { text-align: center; }
+.heldkopf { display: flex; gap: 14px; align-items: center; }
+.heldgross { image-rendering: pixelated; width: 104px; flex: none; }
+.heldtext { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; text-align: left; }
+.heldname { font-size: 21px; }
+.heldtext small { opacity: .8; font-size: 14px; }
+.goldzeile { color: var(--kompass); font-weight: 700; }
+.balken { position: relative; height: 12px; border-radius: 999px; background: rgba(0, 0, 0, .45); overflow: hidden; }
+.balken i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .2s; }
+.balken.ep i { background: linear-gradient(180deg, #9ad8ff, #3a8ef0); }
+.balken.leben i { background: linear-gradient(180deg, #8df58a, #2fae5a); }
+.balken.leben.wenig i { background: linear-gradient(180deg, #ff9a9a, #e8394e); }
+.balken.boss i { background: linear-gradient(180deg, #ff9a9a, #c22c4a); }
+.wertezeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; margin: 14px 0; }
+.wert { text-align: center; padding: 6px 4px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.wert b { font-size: 15px; white-space: nowrap; }
+.wert small { display: block; font-size: 13px; opacity: .7; }
+.faehigkeiten { display: grid; gap: 6px; }
+.faehigkeit, .gegenstand { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.faehigkeit.zu { opacity: .6; }
+.gsymbol { font-size: 28px; width: 38px; text-align: center; flex: none; }
+.gtext { flex: 1; min-width: 0; text-align: left; }
+.gtext b { display: block; font-size: 16px; }
+.gtext small { display: block; font-size: 14px; opacity: .8; line-height: 1.35; }
+.gtext .gwerte { opacity: 1; color: #bfe9ff; }
+
+/* ---------- Rucksack und Händler ---------- */
+.gegenstaende { display: grid; gap: 8px; margin-top: 8px; }
+.gegenstand { border: 2px solid transparent; flex-wrap: wrap; }
+.gegenstand.angelegt { border-color: rgba(47, 208, 122, .65); background: rgba(47, 208, 122, .1); }
+.gegenstand .gtext { flex: 1 1 180px; }
+.gknoepfe { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.gknoepfe .klein { padding: 9px 14px; font-size: 15px; }
+.klein.kauf:not(:disabled) { border-color: var(--kompass); }
+button:disabled { opacity: .5; cursor: default; }
+.marke { font-size: 14px; opacity: .85; padding: 8px 4px; }
+
+/* ---------- Himmelskarte ---------- */
+.reiter { display: flex; gap: 8px; flex-wrap: wrap; }
+.reiter .klein { flex: 1 1 130px; }
+.klein.gewaehlt { border-color: var(--kompass); background: rgba(255, 210, 63, .18); }
+.kompasszeile { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.kompasszeile canvas { flex: none; width: 92px; }
+.levelwahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.levelknopf { display: flex; flex-direction: column; gap: 5px; text-align: left; padding: 10px; border-radius: 16px; border: 2px solid var(--rand); background: rgba(0, 0, 0, .25); transition: transform .1s; }
+.levelknopf:hover:not(:disabled) { transform: translateY(-2px); }
+.levelknopf.gewaehlt { border-color: var(--kompass); box-shadow: 0 0 16px rgba(255, 210, 63, .35); opacity: 1; }
+.levelknopf canvas { width: 100%; border-radius: 10px; }
+.levelknopf.zu canvas { filter: grayscale(1) brightness(.55); }
+.levelknopf b { font-size: 17px; }
+.levelknopf small { font-size: 14px; opacity: .85; line-height: 1.35; }
+.levelzeile { font-size: 14px; color: var(--kompass); }
+.schwer { margin-top: 4px; }
+.schwertext { font-size: 14px; opacity: .85; }
+
+/* ---------- Ende ---------- */
+.sterne { font-size: 46px; text-align: center; letter-spacing: 6px; }
+.gruende { list-style: none; max-width: 420px; margin: 8px auto; display: grid; gap: 4px; font-size: 16px; }
+.ruhm { text-align: center; color: var(--kompass); font-weight: 700; }
+.endeteam { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.endekind { text-align: center; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 2px solid transparent; font-size: 14px; line-height: 1.5; }
+.endekind.ich { border-color: var(--gruen); }
+.endekind canvas { image-rendering: pixelated; }
+.endekind b { display: block; font-size: 16px; }
+
+/* ============================================================
+   DER SPIELBILDSCHIRM
+   Die Leinwand füllt das Fenster so weit wie möglich; --e ist ein
+   Punkt der Leinwand, alles darüber rechnet damit und passt so immer.
+   ============================================================ */
+#spiel { display: none; }
+#spiel.aktiv { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #070a1c; animation: none; }
+#rahmen { --e: 1px; position: relative; width: calc(960 * var(--e)); height: calc(600 * var(--e)); overflow: hidden; font-size: calc(16 * var(--e)); user-select: none; -webkit-user-select: none; }
+#leinwand { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; -webkit-tap-highlight-color: transparent; }
+#rahmen button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+.hudich { position: absolute; left: calc(12 * var(--e)); top: calc(12 * var(--e)); display: flex; gap: calc(8 * var(--e)); align-items: center; padding: calc(7 * var(--e)); border-radius: calc(14 * var(--e)); background: rgba(12, 14, 40, .72); pointer-events: none; }
+.hudstufe { width: calc(46 * var(--e)); height: calc(46 * var(--e)); border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: calc(22 * var(--e)); background: #22386f; border: calc(3 * var(--e)) solid var(--kompass); }
+.hudbalken { width: calc(170 * var(--e)); display: grid; gap: calc(4 * var(--e)); }
+.hudbalken .leben { height: calc(18 * var(--e)); }
+.hudbalken .leben span { position: absolute; inset: 0; text-align: center; font-size: calc(13 * var(--e)); font-weight: 800; line-height: calc(18 * var(--e)); text-shadow: 0 1px 2px #000; }
+.hudbalken .ep { height: calc(7 * var(--e)); }
+.hudzeile { display: flex; gap: calc(10 * var(--e)); font-size: calc(14 * var(--e)); }
+.hudzeile span { white-space: nowrap; }
+.hudzeile b { color: var(--kompass); }
+
+.hudteam { position: absolute; left: calc(12 * var(--e)); top: calc(86 * var(--e)); display: grid; gap: calc(5 * var(--e)); pointer-events: none; }
+.teamkind { display: flex; align-items: center; gap: calc(6 * var(--e)); padding: calc(4 * var(--e)) calc(8 * var(--e)); border-radius: calc(10 * var(--e)); background: rgba(12, 14, 40, .62); border-left: calc(4 * var(--e)) solid #fff; font-size: calc(13 * var(--e)); }
+.teamkind .balken { width: calc(70 * var(--e)); height: calc(7 * var(--e)); }
+.teamkind.weg { opacity: .5; }
+
+.hudquests { position: absolute; left: 50%; top: calc(10 * var(--e)); transform: translateX(-50%); width: max-content; max-width: calc(400 * var(--e)); display: grid; gap: calc(3 * var(--e)); justify-items: center; pointer-events: none; }
+.quest { padding: calc(4 * var(--e)) calc(12 * var(--e)); border-radius: 999px; background: rgba(12, 14, 40, .72); font-size: calc(14 * var(--e)); font-weight: 600; text-align: center; }
+.quest.frei { opacity: .75; font-weight: 400; font-size: calc(12.5 * var(--e)); }
+.quest.welle { background: rgba(150, 40, 60, .8); }
+.quest.neu { animation: aufploppen .5s; }
+.hudboss { position: absolute; left: 50%; bottom: calc(100 * var(--e)); transform: translateX(-50%); width: calc(360 * var(--e)); text-align: center; pointer-events: none; font-size: calc(16 * var(--e)); text-shadow: 0 2px 3px #000; }
+.hudboss .balken { height: calc(14 * var(--e)); border: calc(2 * var(--e)) solid rgba(255, 255, 255, .5); }
+
+.rund, .taste { border-radius: 50%; display: grid; place-items: center; background: rgba(16, 26, 70, .82); border: calc(3 * var(--e)) solid rgba(200, 220, 255, .5); color: #fff; padding: 0; line-height: 1; transition: transform .08s; }
+.rund:active, .taste:active { transform: scale(.92); }
+.ecke { position: absolute; left: calc(12 * var(--e)); bottom: calc(12 * var(--e)); display: flex; gap: calc(8 * var(--e)); }
+.rund { width: calc(48 * var(--e)); height: calc(48 * var(--e)); font-size: calc(21 * var(--e)); }
+.signalleiste { position: absolute; left: 0; bottom: calc(58 * var(--e)); display: flex; gap: calc(8 * var(--e)); padding: calc(8 * var(--e)); border-radius: calc(16 * var(--e)); background: rgba(12, 14, 40, .85); }
+
+.tasten { position: absolute; right: calc(14 * var(--e)); bottom: calc(12 * var(--e)); display: flex; gap: calc(9 * var(--e)); align-items: flex-end; }
+.taste { position: relative; width: calc(62 * var(--e)); height: calc(62 * var(--e)); font-size: calc(28 * var(--e)); overflow: visible; }
+.taste span { position: relative; z-index: 1; }
+.taste small { position: absolute; right: calc(-3 * var(--e)); bottom: calc(-3 * var(--e)); z-index: 2; min-width: calc(20 * var(--e)); padding: calc(3 * var(--e)) calc(5 * var(--e)); border-radius: 999px; background: #0b1238; border: calc(2 * var(--e)) solid rgba(200, 220, 255, .6); font-size: calc(12 * var(--e)); font-weight: 800; }
+.taste i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(5, 8, 24, .82) var(--rest, 0%), transparent 0); }
+.taste.zu { opacity: .45; }
+.taste.bereit { border-color: var(--kompass); }
+.taste.angriff { width: calc(82 * var(--e)); height: calc(82 * var(--e)); font-size: calc(38 * var(--e)); background: rgba(150, 34, 54, .88); border-color: #ffb3c1; }
+.taste.tun { width: calc(66 * var(--e)); height: calc(66 * var(--e)); background: rgba(24, 110, 70, .9); border-color: #a8ffcf; animation: aufploppen .3s; margin-right: calc(16 * var(--e)); }
+.taste.tun small { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(-6 * var(--e)); white-space: nowrap; }
+@keyframes aufploppen { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+.spielhinweis { position: absolute; left: 50%; bottom: calc(172 * var(--e)); transform: translateX(-50%); max-width: calc(560 * var(--e)); padding: calc(7 * var(--e)) calc(16 * var(--e)); border-radius: 999px; background: rgba(12, 14, 40, .85); font-size: calc(16 * var(--e)); font-weight: 700; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.spielhinweis.da { opacity: 1; }
+.rede { position: absolute; left: 50%; bottom: calc(90 * var(--e)); transform: translateX(-50%); width: calc(560 * var(--e)); display: flex; align-items: center; gap: calc(14 * var(--e)); text-align: left; padding: calc(10 * var(--e)) calc(16 * var(--e)); border-radius: calc(16 * var(--e)); background: rgba(250, 244, 228, .97); border: calc(4 * var(--e)) solid #8a5a2a; color: #33241a; font-size: calc(16.5 * var(--e)); line-height: 1.35; }
+.spielhinweis.hoch { bottom: calc(232 * var(--e)); }
+.rede canvas { width: calc(66 * var(--e)); height: auto; flex: none; image-rendering: pixelated; }
+.rede b { display: block; color: #a04c1e; font-size: calc(15 * var(--e)); }
+
+.decke { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 8, 24, .55); z-index: 5; }
+.schild { width: calc(480 * var(--e)); max-height: calc(560 * var(--e)); overflow-y: auto; padding: calc(22 * var(--e)); border-radius: calc(20 * var(--e)); background: #17265c; border: calc(4 * var(--e)) solid #a87a3e; text-align: center; font-size: calc(18 * var(--e)); line-height: 1.5; }
+.schild.breit { width: calc(680 * var(--e)); }
+.schild h2 { font-size: calc(23 * var(--e)); margin: 0 0 calc(10 * var(--e)); color: var(--kompass); }
+.schild .klein { margin-top: calc(14 * var(--e)); font-size: calc(17 * var(--e)); padding: calc(10 * var(--e)) calc(22 * var(--e)); border-radius: calc(14 * var(--e)); }
+.schild .gknoepfe .klein { margin-top: 0; padding: calc(8 * var(--e)) calc(14 * var(--e)); font-size: calc(15 * var(--e)); }
+.schild .gross { font-size: calc(21 * var(--e)); }
+
+/* Handy hochkant: Es geht, aber quer ist alles doppelt so groß */
+@media (orientation: portrait) and (max-width: 600px) {
+  #spiel.aktiv::after { content: '🔄 Dreh dein Gerät quer — dann ist alles größer!'; position: absolute; left: 24px; right: 24px; bottom: 14%; text-align: center; font-size: 18px; font-weight: 700; color: #ffe9a8; }
+}

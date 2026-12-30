@@ -17,6 +17,10 @@
      schritt(spiel)                  → Nachricht an alle oder null
      stand(spiel)                    → Nachricht für jemanden, der neu dazukommt
      ergebnis(spiel)                 → null, solange das Spiel läuft
+   und wenn Kinder etwas Eigenes mitbringen (ihren Helden zum Beispiel):
+     pruefeGepaeck(gepaeck)          → {gepaeck, schild}
+         gepaeck: das Geprüfte; »starte« findet es bei raum.sitze[].gepaeck
+         schild:  was die anderen in der Lobby davon sehen
 
    Die Uhr wird von außen hineingegeben — so können die Tests die
    Zeit vorspulen, ohne zu warten.
@@ -68,7 +72,7 @@ class Raumverwaltung {
       return null;
     }
     const gast = {
-      leitung: leitung, id: null, token: null, name: 'Gast', avatar: '👤', spiel: null,
+      leitung: leitung, id: null, token: null, name: 'Gast', avatar: '👤', spiel: null, gepaeck: null,
       raum: null, eimer: BEFEHLE_PRO_SEKUNDE, eimerZeit: this.jetzt()
     };
     this.gaeste.add(gast);
@@ -114,6 +118,7 @@ class Raumverwaltung {
       case 'betrete':  return this.betrete(gast, n);
       case 'verlasse': return this.verlasse(gast);
       case 'bereit':   return this.lobbyBereit(gast);
+      case 'gepaeck':  return this.gepaeck(gast, n);
       case 'optionen': return this.optionen(gast, n);
       case 'starte':   return this.starte(gast);
       case 'nochmal':  return this.nochmal(gast);
@@ -141,6 +146,7 @@ class Raumverwaltung {
     gast.spiel = modul.id;
     gast.name = sauber(n.name, NAME_MAX, 'Gast');
     gast.avatar = sauber(n.avatar, 4, '👤');
+    this.packe(gast, n.gepaeck);
 
     // Kommt jemand zurück (Tablet war im Schlaf)? Dann denselben Platz wiedergeben.
     if (typeof n.token === 'string' && n.token.length > 0) {
@@ -176,8 +182,35 @@ class Raumverwaltung {
     sitz.gast = gast;
     sitz.da = true;
     sitz.wegSeit = null;
+    this.legeInsFach(gast, sitz);
     if (raum.spiel) this.spiele[raum.spielId].setzeDa(raum.spiel, sitz.id, true);
     this.pruefeGastgeber(raum);
+  }
+
+  /* Gepäck: etwas, das ein Kind mitbringt. Welches Spiel was damit macht,
+     weiß nur das Spiel — hier wird es geprüft aufbewahrt und beim Start
+     übergeben. Ein laufendes Spiel verändert es nicht mehr. */
+  packe(gast, gepaeck) {
+    const modul = this.spiele[gast.spiel];
+    if (!modul || !modul.pruefeGepaeck) return;
+    // Nichts mitgeschickt (z. B. nach einem Verbindungsabbruch)? Dann bleibt, was da ist.
+    if (gepaeck === undefined && gast.gepaeck) return;
+    gast.gepaeck = modul.pruefeGepaeck(gepaeck);
+  }
+
+  gepaeck(gast, n) {
+    this.packe(gast, n.gepaeck);
+    const sitz = this.sitzVon(gast);
+    if (!sitz || !gast.gepaeck) return;
+    const vorher = JSON.stringify(sitz.schild);
+    this.legeInsFach(gast, sitz);
+    if (gast.raum.status !== 'laeuft' && JSON.stringify(sitz.schild) !== vorher) this.sendeRaum(gast.raum);
+  }
+
+  legeInsFach(gast, sitz) {
+    if (!gast.gepaeck) return;
+    sitz.gepaeck = gast.gepaeck.gepaeck;
+    sitz.schild = gast.gepaeck.schild;
   }
 
   sitzVon(gast) {
@@ -366,7 +399,7 @@ class Raumverwaltung {
       gastgeber: raum.gastgeber,
       status: raum.status,
       optionen: raum.optionen,
-      sitze: raum.sitze.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, bereit: s.bereit, da: s.da }))
+      sitze: raum.sitze.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, bereit: s.bereit, da: s.da, schild: s.schild }))
     };
   }
 

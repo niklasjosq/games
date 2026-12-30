@@ -4,7 +4,8 @@ Die Plattform selbst ist eine statische Webseite. Dieser kleine Server macht
 zwei Dinge, für die es mehr als ein Gerät braucht:
 
 * **Spiele mit mehreren Kindern** an verschiedenen Geräten (zuerst
-  [Tower Defence](../web/spiele/neon-waechter/LIESMICH.md) — Neon- und Burg-Wächter).
+  [Tower Defence](../web/spiele/neon-waechter/LIESMICH.md) — Neon- und Burg-Wächter —,
+  dann [Himmelsinseln](../web/spiele/himmelsinseln/LIESMICH.md)).
 * Der **Heimspeicher**: Profile, Punkte, Bestenlisten und Lernstand, die
   jedes Gerät im Haus sieht (siehe [unten](#heimspeicher)).
 
@@ -45,12 +46,13 @@ lässt den Bastelmodus nur auf diesem Rechner lauschen (so macht es der Rauchtes
 | `websocket.js` | WebSocket nach RFC 6455, von Hand, nur Text bis 16 KB, ohne Kompression |
 | `raeume.js` | der **Spielraum**: Räume, Plätze, Gastgeber, Wiederkommen, Takt |
 | `ruhmeshalle.js` | die 10 besten Runden pro Spiel und Karte, als JSON-Datei |
-| `schiedsrichter/` | ein Modul pro Spiel; das von Tower Defence (`neon-waechter.js`, beide Welten) lädt dieselben `karten.js` und `regeln.js` wie der Browser |
+| `schiedsrichter/` | ein Modul pro Spiel; das von Tower Defence (`neon-waechter.js`, beide Welten) lädt dieselben `karten.js` und `regeln.js` wie der Browser, das von Himmelsinseln alles aus `regeln/` samt allen Leveln |
 
 **Der Server rechnet das Spiel, nicht der Browser.** So gibt es nur eine
 Wahrheit, und es ist egal, wenn ein Tablet einschläft. Die Browser schicken
 nur Befehle (»baue einen Laser auf Feld 4/2«), der Server prüft jeden davon
-mit denselben Regeln und schickt 10-mal pro Sekunde den Spielstand an alle.
+mit denselben Regeln und schickt 10-mal pro Sekunde den Spielstand an alle
+(bei Himmelsinseln 20-mal, damit sich das Laufen direkt anfühlt).
 
 **Einschlafen und wiederkommen.** Jeder Platz hat einen geheimen Schlüssel,
 der im Tab gespeichert ist. Kommt ein Tablet zurück, bekommt es seinen Platz
@@ -58,6 +60,13 @@ der im Tab gespeichert ist. Kommt ein Tablet zurück, bekommt es seinen Platz
 iPad) tippt das Kind in der Raumliste auf »Ich bin … — wieder einsteigen«.
 Ist niemand mehr da, macht das Spiel Pause; nach zwei Minuten ohne Kinder
 wird der Raum zugemacht.
+
+**Gepäck.** Ein Spiel darf Kinder etwas Eigenes mitbringen lassen — bei
+Himmelsinseln den Helden. Der Browser schickt es mit »hallo« und nach jeder
+Änderung, `pruefeGepaeck` im Schiedsrichter-Modul prüft es. In der Lobby sehen
+die anderen nur das `schild` davon (Klasse und Stufe). Beim Start liegt das
+Gepäck an jedem Sitz (`raum.sitze[].gepaeck`); ein laufendes Spiel verändert es
+nicht mehr.
 
 **Für Kinder gemacht:** kein Freitext, kein Chat — Räume heißen automatisch
 »Raum von 🦊 Emma«, statt Nachrichten gibt es vier Zeichen (👍 🆘 🎉 ⏳).
@@ -74,7 +83,7 @@ anderen Seite, über `GET`/`POST /netz/speicher`.
 | Schlüssel | Was | Wer gewinnt |
 |---|---|---|
 | `profil.<id>` | ein Profil (Name, Tierbild, PIN-Prüfwert) | wer zuletzt beim Server ankommt |
-| `p.<id>.…` | alles eines Kindes: Punkte, Noten, Lernbox, Stufen, Neon-Karten, Pegel | wer zuletzt ankommt (pro Schlüssel) |
+| `p.<id>.…` | alles eines Kindes: Punkte, Noten, Lernbox, Stufen, Neon-Karten, Pegel, Himmelsinseln-Held | wer zuletzt ankommt (pro Schlüssel) |
 | `bestenliste.<spiel>` | die besten Runden eines Spiels | niemand — Runden werden nur ergänzt (jede hat eine Nummer `nr`), die besten 10 bleiben |
 
 * **»Zuletzt«** zählt der Server mit einer Versionsnummer — die Uhren der
@@ -104,7 +113,7 @@ anderen Seite, über `GET`/`POST /netz/speicher`.
 |---|---|
 | Räume gleichzeitig | 8 |
 | Verbindungen | 40 |
-| Kinder pro Raum | je nach Spiel (Neon-Wächter: 4) |
+| Kinder pro Raum | je nach Spiel (beide: 4) |
 | Nachrichtengröße | 16 KB |
 | Befehle pro Kind | etwa 20 pro Sekunde |
 
@@ -115,7 +124,8 @@ anderen Seite, über `GET`/`POST /netz/speicher`.
    `schiedsrichter/index.js` eintragen.
 2. Auf der Spielseite `shared/spielraum.js` einbinden:
    `new Spielraum({spiel, version, name, avatar})` und
-   `zeigeLobby(element, spielraum, {maxSpieler, zeigeOptionen})`.
+   `zeigeLobby(element, spielraum, {maxSpieler, zeigeOptionen})`. Bringen die
+   Kinder etwas mit: `gepaeck` bzw. `setzeGepaeck(…)` und `zeigePlatz`.
 3. Im Katalog `mehrspieler: '1–4'` ergänzen — dann zeigt die Kachel 👥.
 
 ## Tests
@@ -124,6 +134,7 @@ anderen Seite, über `GET`/`POST /netz/speicher`.
 node netz/test/test-websocket.js     # Rahmen, Handschlag, Kaputtes, Ping/Pong
 node netz/test/test-raeume.js        # Räume, Plätze, Wiederkommen (mit gedrehter Uhr)
 node netz/test/test-ruhmeshalle.js   # Eintragen, Datei, Abfragen
+node netz/test/test-schiedsrichter.js # die Schiedsrichter-Module beider Spiele
 node netz/test/test-heimspeicher.js  # Heimspeicher: Versionen, Löschen, Bestenlisten, Schutz, Datei
 node netz/test/test-ende-zu-ende.js  # echter Server, zwei echte WebSockets, Heimspeicher über HTTP
 node web/shared/test/test-heimspeicher.js   # mehrere »Tablets« gleichen sich ab

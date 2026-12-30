@@ -172,6 +172,31 @@ console.log('\n=== TEST: Der Wachhund ===');
 }
 
 /* ============================================================ */
+console.log('\n=== TEST: Gepäck (etwas Eigenes mitbringen) ===');
+{
+  const r = neuerRaum();
+  r.setzeGepaeck({ klasse: 'windpfeil' });
+  r.verbinde();
+  const ws = sockets[sockets.length - 1];
+  ws.oeffne();
+  gleich([ws.gesendet[0].t, ws.gesendet[0].gepaeck], ['hallo', { klasse: 'windpfeil' }], 'vor dem Verbinden gepackt, reist es mit »hallo«');
+  r.setzeGepaeck({ klasse: 'blitzweber' });
+  gleich(ws.gesendet[ws.gesendet.length - 1], { t: 'gepaeck', gepaeck: { klasse: 'blitzweber' } }, 'später geht eine Änderung gleich raus');
+  ws.reisst();
+  spule(20000);
+  const ws2 = sockets[sockets.length - 1];
+  ws2.oeffne();
+  gleich(ws2.gesendet[0].gepaeck, { klasse: 'blitzweber' }, 'nach einem Abriss kommt das neueste Gepäck wieder mit');
+  r.schliesse();
+  const ohne = neuerRaum();
+  ohne.verbinde();
+  const ws3 = sockets[sockets.length - 1];
+  ws3.oeffne();
+  gleich('gepaeck' in ws3.gesendet[0], false, 'Spiele ohne Gepäck schicken auch keins');
+  ohne.schliesse();
+}
+
+/* ============================================================ */
 console.log('\n=== TEST: Ohne WebSocket und mit kaputten Nachrichten ===');
 {
   const r = new kontext.Spielraum({ spiel: 'x', version: 1, WebSocket: null, speicher: null, planer: planer });

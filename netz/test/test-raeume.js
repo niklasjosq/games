@@ -5,6 +5,7 @@
 const path = require('path');
 const { Raumverwaltung, WIEDERKOMMEN_MS, LOBBY_PLATZ_MS, LEERER_RAUM_MS } = require(path.join(__dirname, '..', 'raeume.js'));
 const NEON = require(path.join(__dirname, '..', 'schiedsrichter', 'neon-waechter.js'));
+const INSELN = require(path.join(__dirname, '..', 'schiedsrichter', 'himmelsinseln.js'));
 
 let fehler = 0;
 function pruefe(bedingung, text) {
@@ -40,7 +41,7 @@ const ZAEHLSPIEL = {
 function neueWelt() {
   const welt = { uhr: 1000000, ergebnisse: [] };
   welt.v = new Raumverwaltung({
-    spiele: { zaehlen: ZAEHLSPIEL, 'neon-waechter': NEON },
+    spiele: { zaehlen: ZAEHLSPIEL, 'neon-waechter': NEON, himmelsinseln: INSELN },
     jetzt: () => welt.uhr,
     beiErgebnis: (raum, e) => { welt.ergebnisse.push(e); return 2; }
   });
@@ -48,7 +49,7 @@ function neueWelt() {
     // in kleinen Stücken, wie der echte Server
     for (let t = 0; t < ms; t += 25) { welt.uhr += 25; welt.v.takt(); }
   };
-  welt.kind = function (name, avatar, spiel, token) {
+  welt.kind = function (name, avatar, spiel, token, gepaeck) {
     const leitung = {
       post: [], zu: null,
       sende(text) { this.post.push(JSON.parse(text)); return true; },
@@ -63,8 +64,8 @@ function neueWelt() {
       alle(t) { return leitung.post.filter((n) => n.t === t); },
       weg() { welt.v.getrennt(gast); }
     };
-    k.sag({ t: 'hallo', spiel: spiel || 'zaehlen', version: spiel === 'neon-waechter' ? NEON.version : 3,
-            name: name, avatar: avatar, token: token });
+    k.sag({ t: 'hallo', spiel: spiel || 'zaehlen', version: spiel === 'neon-waechter' ? NEON.version : spiel === 'himmelsinseln' ? INSELN.version : 3,
+            name: name, avatar: avatar, token: token, gepaeck: gepaeck });
     return k;
   };
   return welt;
@@ -339,6 +340,49 @@ console.log('\n=== TEST: Eine selbst gemalte Karte im Raum ===');
   const a = emma.letzte('stand').ansicht;
   pruefe(a.welle === 1 && a.glitchies.length > 0, 'auf der eigenen Karte laufen Glitchies');
   pruefe(!NEON.zaehltFuerRuhmeshalle({ karte: 'eigene' }), 'und die Runde zählt nicht für die Ruhmeshalle');
+}
+
+/* ============================================================ */
+console.log('\n=== TEST: Gepäck — jedes Kind bringt seinen Helden mit ===');
+{
+  const H = INSELN.regeln, w = neueWelt();
+  const heldin = H.neuerHeld('tauhueter');
+  heldin.gold = 77; heldin.ep = H.STUFEN[3];
+  const emma = w.kind('Emma', '🦊', 'himmelsinseln', undefined, heldin);
+  const max = w.kind('Max', '🐼', 'himmelsinseln', undefined, { klasse: 'zauberer', gold: 'viel', besitz: { atombombe: 9 } });
+  emma.sag({ t: 'erstelle' });
+  gleich(emma.letzte('raum').raum.sitze[0].schild, { klasse: 'tauhueter', stufe: 4 }, 'in der Lobby sehen alle Klasse und Stufe');
+  pruefe(JSON.stringify(emma.letzte('raum')).indexOf('besitz') === -1, 'aber nicht den ganzen Rucksack');
+  max.sag({ t: 'betrete', code: emma.letzte('raum').raum.code });
+  gleich(emma.letzte('raum').raum.sitze[1].schild, { klasse: 'sturmschild', stufe: 1 }, 'aus kaputtem Gepäck wird ein frischer Held');
+
+  const vorher = emma.alle('raum').length;
+  max.sag({ t: 'gepaeck', gepaeck: H.neuerHeld('windpfeil') });
+  gleich(emma.letzte('raum').raum.sitze[1].schild.klasse, 'windpfeil', 'wechselt Max in der Lobby die Klasse, sieht Emma es sofort');
+  max.sag({ t: 'gepaeck', gepaeck: H.neuerHeld('windpfeil') });
+  gleich(emma.alle('raum').length, vorher + 1, 'ändert sich nichts Sichtbares, gibt es auch keine neue Nachricht');
+
+  max.sag({ t: 'bereit' });
+  emma.sag({ t: 'starte' });
+  const stand = max.letzte('stand').ansicht;
+  gleich(stand.helden.map((h) => [h.name, h.klasse, h.gold]), [['Emma', 'tauhueter', 77], ['Max', 'windpfeil', 20]], 'mit genau diesen Helden geht es los');
+
+  const reich = H.neuerHeld('windpfeil');
+  reich.gold = 9999;
+  max.sag({ t: 'gepaeck', gepaeck: reich });
+  w.spule(1000);
+  gleich(max.letzte('stand').ansicht.helden[1].gold, 20, 'mitten im Abenteuer ändert neues Gepäck nichts mehr');
+
+  const token = max.letzte('willkommen').token, wer = max.letzte('willkommen').du;
+  max.weg();
+  w.spule(500);
+  gleich(emma.letzte('stand').ansicht.helden[1].da, false, 'schläft Max’ Tablet ein, sieht Emma das');
+  const wieder = w.kind('Max', '🐼', 'himmelsinseln', token);
+  gleich([wieder.letzte('willkommen').du, wieder.letzte('stand').ansicht.helden[1].klasse], [wer, 'windpfeil'], 'mit dem Schlüssel kommt er zu seinem Helden zurück');
+
+  const zahl = w.kind('Lea', '🦉', 'zaehlen', undefined, { ganz: 'egal' });
+  zahl.sag({ t: 'erstelle' });
+  gleich(zahl.letzte('raum').raum.sitze[0].schild, undefined, 'Spiele ohne Gepäck merken davon nichts');
 }
 
 console.log('');

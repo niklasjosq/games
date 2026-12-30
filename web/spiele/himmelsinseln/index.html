@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Himmelsinseln</title>
+<link rel="stylesheet" href="../../shared/basis.css">
+<link rel="stylesheet" href="../../shared/spielraum.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+
+<div id="sterne"></div>
+
+<main id="buehne" class="weit">
+
+  <!-- ================= LANDING-PAGE ================= -->
+  <section id="start" class="bildschirm aktiv">
+    <a class="zurueck" href="../../index.html">← Zurück zur Übersicht</a>
+
+    <h1 class="titel himmeltitel">🧭 Himmelsinseln</h1>
+    <p class="untertitel">Ein Abenteuer über den Wolken — allein oder mit bis zu vier Kindern zusammen.</p>
+    <canvas id="titelbild" width="960" height="300" aria-hidden="true"></canvas>
+
+    <div class="startspalten">
+      <div class="karte">
+        <h2>Worum geht's?</h2>
+        <p class="fliesstext">Der <b>Himmelskompass</b> hielt alle Inseln über den Wolken zusammen. Dann kam der
+          <b>Sturmfürst</b>, zerbrach ihn und verstreute die Splitter. Ihr seid die Crew eines Luftschiffs: Löst Rätsel,
+          helft den Leuten auf den Inseln, haltet zusammen gegen die Sturmwesen — und holt die Splitter zurück!</p>
+
+        <div class="knopfreihe">
+          <button id="knopfSchiff" class="gross">Ins Luftschiff ⛵</button>
+          <button id="knopfHeimnetz" class="gross blau">Im Heimnetz spielen 👥</button>
+        </div>
+
+        <h2>Vier Helden, vier Aufgaben</h2>
+        <div id="startKlassen" class="klassenwahl"></div>
+        <p class="hinweistext">Im Luftschiff kannst du jederzeit wechseln — Stufe, Gold und Schätze bleiben dir.</p>
+
+        <h2>Die Sturmwesen</h2>
+        <div id="wesenLexikon" class="lexikon"></div>
+
+        <h2>So geht's</h2>
+        <table class="tastentabelle">
+          <tr><td>Laufen</td><td>auf den Boden tippen — gedrückt halten, dann läuft dein Held dem Finger nach (oder <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Pfeiltasten)</td></tr>
+          <tr><td>Angreifen</td><td>auf ein Wesen tippen oder ⚔️ / <kbd>Leertaste</kbd> für das nächste</td></tr>
+          <tr><td>Benutzen</td><td>auf Leute, Truhen, Hebel, Tafeln und Kisten tippen — oder ✋ / <kbd>E</kbd></td></tr>
+          <tr><td>Fähigkeiten</td><td>die großen Knöpfe unten rechts oder <kbd>1</kbd> und <kbd>2</kbd></td></tr>
+          <tr><td>Heiltrank</td><td>🧪 oder <kbd>Q</kbd></td></tr>
+          <tr><td>Rote Kreise</td><td>Da schlägt gleich etwas ein. Schnell raus da!</td></tr>
+          <tr><td>K. o.?</td><td>Stellt sich ein Freund drei Sekunden neben dich, stehst du wieder auf. Sind alle k. o., geht es am letzten Lagerfeuer weiter — verloren geht nichts.</td></tr>
+          <tr><td>Zusammen</td><td>Gold und Erfahrung bekommen immer alle, und in jeder Truhe liegt für jedes Kind ein eigener Fund.</td></tr>
+        </table>
+      </div>
+
+      <div class="karte schmal">
+        <h2>Dein Held</h2>
+        <div id="startHeld" class="startheld"></div>
+        <p class="hinweistext" id="werSpielt"></p>
+        <h2>🏆 Bestenliste</h2>
+        <ol id="bestenliste" class="bestenliste"><li class="leer">Noch keine Punkte</li></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ERSTE KLASSE ================= -->
+  <section id="klassenwahl" class="bildschirm">
+    <h1 class="titel himmeltitel">Wer möchtest du sein?</h1>
+    <p class="untertitel">Keine Sorge: Im Luftschiff kannst du jederzeit wechseln.</p>
+    <div class="karte breit"><div id="ersteKlassen" class="klassenwahl gross"></div></div>
+  </section>
+
+  <!-- ================= DAS LUFTSCHIFF ================= -->
+  <section id="lager" class="bildschirm">
+    <a class="zurueck" href="#" id="lagerZurueck">← Zurück</a>
+    <h1 class="titel himmeltitel">⛵ Das Luftschiff</h1>
+    <div class="lagerspalten">
+      <div class="karte">
+        <div id="heldenkarte"></div>
+        <h2>Klasse wechseln</h2>
+        <div id="lagerKlassen" class="klassenwahl"></div>
+      </div>
+      <div class="karte">
+        <div class="reiter">
+          <button id="reiter-karte" class="klein">🗺️ Himmelskarte</button>
+          <button id="reiter-rucksack" class="klein">🎒 Rucksack</button>
+          <button id="reiter-haendler" class="klein">🪙 Händler</button>
+        </div>
+        <p id="lagerHinweis" class="lagerhinweis" role="status"></p>
+
+        <div id="lager-karte">
+          <div class="kompasszeile"><canvas id="kompass" width="110" height="110" aria-hidden="true"></canvas><p id="kompassText" class="fliesstext"></p></div>
+          <div id="levelWahl" class="levelwahl"></div>
+          <h2>Wie schwer soll es sein?</h2>
+          <div id="schwierigkeitWahl" class="knopfreihe schwer"></div>
+          <div class="knopfreihe">
+            <button id="knopfAllein" class="gross">Allein losfliegen 🧭</button>
+            <button id="knopfLobby" class="gross blau">Mit Freunden fliegen 👥</button>
+          </div>
+        </div>
+
+        <div id="lager-rucksack" class="versteckt"><div id="rucksackListe" class="gegenstaende"></div></div>
+
+        <div id="lager-haendler" class="versteckt">
+          <p class="fliesstext">»Was der Wind so hergeweht hat, verkaufe ich euch gern. Beste Ware, nur leicht zerzaust!« <b id="haendlerGold"></b></p>
+          <div id="haendlerListe" class="gegenstaende"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LOBBY (im Heimnetz) ================= -->
+  <section id="lobby" class="bildschirm">
+    <a class="zurueck" href="#" id="lobbyZurueck">← Zurück ins Luftschiff</a>
+    <h1 class="titel himmeltitel">👥 Zusammen fliegen</h1>
+    <p class="untertitel">Am besten sind verschiedene Helden an Bord!</p>
+    <div class="karte breit">
+      <h2>Dein Held</h2>
+      <div id="lobbyKlassen" class="klassenwahl"></div>
+    </div>
+    <div class="karte breit"><div id="lobbyKasten"></div></div>
+    <p id="lobbyHinweis" class="lagerhinweis" role="status"></p>
+    <div class="karte breit">
+      <h2 id="ruhmTitel">🏆 Ruhmeshalle</h2>
+      <ol id="ruhmListe" class="bestenliste"><li class="leer">…</li></ol>
+      <p class="hinweistext">Die besten Teams im Heimnetz. Gespeichert auf dem Heimserver im Haus — nur Vorname, Tierbild und Punkte.</p>
+    </div>
+  </section>
+
+  <!-- ================= ENDBILDSCHIRM ================= -->
+  <section id="ende" class="bildschirm">
+    <h1 class="titel himmeltitel" id="endeTitel">Geschafft!</h1>
+    <div class="karte breit">
+      <p class="sterne" id="endeSterne"></p>
+      <p class="grosszahl" id="endePunkte">0</p>
+      <ul id="endeGruende" class="gruende"></ul>
+      <p class="ruhm" id="endeRuhm"></p>
+      <div id="endeTeam" class="endeteam"></div>
+      <h2 id="endeFundTitel">Deine Fundstücke</h2>
+      <div id="endeFunde" class="gegenstaende"></div>
+      <div class="knopfreihe">
+        <button id="knopfWeiterFliegen" class="gross">Weiter ⛵</button>
+        <button id="knopfNochmal" class="gross blau">Nochmal spielen 🔁</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= SPIELBILDSCHIRM — über alles ================= -->
+<section id="spiel" class="bildschirm">
+  <div id="rahmen">
+    <canvas id="leinwand" width="960" height="600"></canvas>
+
+    <div id="hudIch" class="hudich">
+      <div id="hudStufe" class="hudstufe" title="Deine Stufe">1</div>
+      <div class="hudbalken">
+        <div class="balken leben"><i id="hudLeben"></i><span id="hudLebenText"></span></div>
+        <div class="balken ep"><i id="hudEp"></i></div>
+        <div class="hudzeile"><span>🪙 <b id="hudGold">0</b></span><span>⭐ <b id="hudPunkte">0</b></span><span id="hudSchluessel"></span></div>
+      </div>
+    </div>
+    <div id="hudTeam" class="hudteam"></div>
+    <div id="hudQuests" class="hudquests"></div>
+    <div id="hudBoss" class="hudboss versteckt"><b id="bossName"></b><div class="balken boss"><i id="bossLeben"></i></div></div>
+
+    <div class="ecke">
+      <button id="knopfRucksack" class="rund" title="Rucksack">🎒</button>
+      <button id="knopfTon" class="rund" title="Ton an oder aus">🔊</button>
+      <button id="knopfPause" class="rund" title="Pause (P)">⏸</button>
+      <button id="knopfSignale" class="rund versteckt" title="Den anderen etwas zeigen">💬</button>
+      <div id="signalLeiste" class="signalleiste versteckt"></div>
+    </div>
+
+    <div class="tasten">
+      <button id="tasteTun" class="taste tun versteckt"><span>✋</span><small id="tunText">Öffnen</small></button>
+      <button id="tasteTrank" class="taste" title="Heiltrank (Q)"><span>🧪</span><small id="trankZahl">0</small></button>
+      <button id="tasteF2" class="taste faehig" title=""><span></span><i></i><small>2</small></button>
+      <button id="tasteF1" class="taste faehig" title=""><span></span><i></i><small>1</small></button>
+      <button id="tasteAngriff" class="taste angriff" title="Das nächste Wesen angreifen (Leertaste)"><span>⚔️</span></button>
+    </div>
+
+    <p id="hinweis" class="spielhinweis" role="status"></p>
+    <button id="rede" class="rede versteckt" type="button"><canvas id="redeBild" width="96" height="104"></canvas><span><b id="redeWer"></b><span id="redeText"></span></span></button>
+
+    <div id="tafel" class="decke versteckt"><div class="schild"><h2 id="tafelTitel"></h2><p id="tafelText"></p><button id="tafelZu" class="klein">Alles klar!</button></div></div>
+    <div id="rucksack" class="decke versteckt"><div class="schild breit"><h2>🎒 Rucksack</h2><div id="rucksackImSpiel" class="gegenstaende"></div><button id="rucksackZu" class="klein">Schließen</button></div></div>
+    <div id="pause" class="decke versteckt"><div class="schild"><h2 id="pauseTitel">⏸ Pause</h2><p id="pauseText"></p>
+      <button id="knopfWeiter" class="gross">Weiterspielen</button><button id="knopfAufgeben" class="klein">Zurück ins Luftschiff</button></div></div>
+  </div>
+</section>
+
+<script src="../../shared/speicher.js"></script>
+<script src="../../shared/profil.js"></script>
+<script src="../../shared/heimspeicher.js"></script>
+<script src="regeln/daten.js"></script>
+<script src="regeln/held.js"></script>
+<script src="regeln/welt.js"></script>
+<script src="regeln/kampf.js"></script>
+<script src="regeln/raetsel.js"></script>
+<script src="regeln/regeln.js"></script>
+<!-- Jedes Level hat seine eigene Datei. Ein neues? Hier eine Zeile dazu. -->
+<script src="regeln/level/01-windhafen.js"></script>
+<script src="regeln/level/02-kristallgrotten.js"></script>
+<script src="regeln/level/03-sturmfeste.js"></script>
+<script src="quelle.js"></script>
+<script src="heldspeicher.js"></script>
+<script src="klang.js"></script>
+<script src="bilder.js"></script>
+<script src="zeichne.js"></script>
+<script src="eingabe.js"></script>
+<script src="lager.js"></script>
+<script src="seite.js"></script>
+<script src="../../shared/spielraum.js"></script>
+<script src="netz.js"></script>
+</body>
+</html>

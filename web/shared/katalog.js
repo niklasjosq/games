@@ -44,6 +44,18 @@ const KATALOG = [
     alter: '8–12 Jahre',
     mehrspieler: '1–4'       // im Heimnetz an mehreren Geräten zusammen
   },
+  {
+    id: 'himmelsinseln',
+    kategorie: 'spiele',
+    symbol: '🧭',
+    titel: 'Himmelsinseln',
+    beschreibung: 'Ein Abenteuer über den Wolken: Löst Rätsel, helft den Leuten auf den Inseln, haltet zusammen gegen die Sturmwesen und holt die Splitter des Himmelskompasses zurück. Vier Helden mit eigenen Fähigkeiten; Stufe, Gold und Schätze bleiben dir. Allein oder mit bis zu 4 Kindern an verschiedenen Geräten.',
+    pfad: 'spiele/himmelsinseln/index.html',
+    punkte: 'held',          // zeigt den gespeicherten Helden
+    splitter: 3,             // so viele Level gibt es
+    alter: '8–14 Jahre',
+    mehrspieler: '1–4'
+  },
 
   /* ---------------- QUIZ ---------------- */
   {
@@ -163,6 +175,14 @@ function kachelInfo(eintrag) {
   if (eintrag.punkte === 'spiel') {
     const best = holeBestwert(eintrag.id);
     return best > 0 ? '🏅 Dein Bestwert: ' + best + ' Punkte' : 'Noch nicht gespielt';
+  }
+
+  if (eintrag.punkte === 'held') {
+    const profil = aktivesProfil();
+    const held = profil ? leseSpeicher('p.' + profil.id + '.' + eintrag.id + '.held', null) : null;
+    if (!held) return 'Noch nicht gespielt';
+    return '🧭 Stufe ' + (Math.floor(Number(held.stufe)) || 1) + ' · ' + Object.keys(held.level || {}).length +
+           ' von ' + eintrag.splitter + ' Splittern';
   }
 
   if (eintrag.punkte === 'quiz') {

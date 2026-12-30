@@ -1,4 +1,4 @@
-/* Test für den Schiedsrichter von Neon-Wächter — ohne Netzwerk.
+/* Test für die Schiedsrichter — ohne Netzwerk. Zuerst Neon-Wächter, unten Himmelsinseln.
    Hier geht es um das Tempo im Heimnetz: schneller machen darf nur,
    wer den Raum aufgemacht hat, bremsen darf jedes Kind, und schneller
    wird nur gerechnet, während eine Welle läuft. */
@@ -109,6 +109,35 @@ console.log('\n=== TEST: Welten ===');
   for (let i = 0; i < 40; i++) NEON.schritt(s);
   pruefe(s.z.glitchies.length > 0 && s.z.glitchies.every((g) => NEON.karten.GLITCHIES[g.typ].welt === 'burg'), 'es laufen Rabauken, keine Glitchies');
   pruefe(NEON.zaehltFuerRuhmeshalle({ karte: 'dorfweg' }), 'eine Runde auf dem Dorfweg zählt für die Ruhmeshalle');
+}
+
+/* ============================================================ */
+console.log('\n=== TEST: Himmelsinseln ===');
+{
+  const fs = require('fs');
+  const INSELN = require(path.join(__dirname, '..', 'schiedsrichter', 'himmelsinseln.js'));
+  const H = INSELN.regeln, ordner = path.join(__dirname, '..', '..', 'web', 'spiele', 'himmelsinseln', 'regeln', 'level');
+  gleich(H.LEVEL.length, fs.readdirSync(ordner).filter((n) => n.endsWith('.js')).length, 'jede Datei in regeln/level/ ist von selbst dabei');
+  gleich(INSELN.pruefeOptionen({ karte: 'windhafen' }).optionen, { karte: 'windhafen', schwierigkeit: 'normal' }, 'ohne Angabe ist es »normal«');
+  gleich([{ karte: 'mond' }, { karte: 'windhafen', schwierigkeit: 'constructor' }, null, { karte: ['windhafen'] }].map((o) => INSELN.pruefeOptionen(o).ok),
+         [false, false, false, false], 'unbekannte Level und Schwierigkeiten lehnt er ab');
+  gleich(INSELN.pruefeOptionen(INSELN.standardOptionen).ok, true, 'die Voreinstellung ist gültig');
+
+  const held = (klasse) => INSELN.pruefeGepaeck(H.neuerHeld(klasse)).gepaeck;
+  const emma = held('sturmschild'), kopie = JSON.stringify(emma);
+  const s = INSELN.starte({ optionen: { karte: 'windhafen', schwierigkeit: 'leicht' }, sitze: [
+    { id: 'emma', name: 'Emma', avatar: '🦊', gepaeck: emma }, { id: 'max', name: 'Max', avatar: '🐼' }] });
+  gleich(s.z.helden.map((h) => h.held.klasse), ['sturmschild', 'sturmschild'], 'wer kein Gepäck hat, bekommt einen frischen Helden');
+  const t0 = s.z.zeit, pakete = [];
+  for (let i = 0; i < 40; i++) pakete.push(INSELN.schritt(s));
+  gleich(runde(s.z.zeit - t0), 2, '40 Schritte sind zwei Sekunden');
+  pruefe(pakete.every((n) => n && n.t === 'stand'), 'jeder Schritt schickt ein Bild (20 pro Sekunde)');
+  gleich(pakete.filter((n) => n.ansicht.helden[0].held).length, 2, 'der ganze Held reist nur einmal pro Sekunde mit');
+  gleich(JSON.stringify(emma), kopie, 'das Gepäck in der Lobby bleibt, wie es war');
+  gleich(INSELN.befehl(s, 'emma', { art: 'geh', x: s.z.helden[0].x + 1, y: s.z.helden[0].y }).ok, true, 'Befehle kommen bei den Regeln an');
+  gleich([null, 5, { art: '__proto__' }, { art: 'geh', x: 'a' }, { art: 'geh', x: 1e99, y: NaN }].map((b) => INSELN.befehl(s, 'emma', b).ok),
+         [false, false, false, false, false], 'Unsinn wird abgelehnt, ohne dass etwas umfällt');
+  pruefe(INSELN.zaehltFuerRuhmeshalle({ karte: 'windhafen' }) && !INSELN.zaehltFuerRuhmeshalle({ karte: 'eigene' }), 'in die Ruhmeshalle kommen nur echte Level');
 }
 
 console.log('');

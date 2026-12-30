@@ -247,7 +247,7 @@ console.log('\n=== TEST: Reiter und Kacheln ===');
   pruefe(w.el.tableiste.children[0].className.indexOf('aktiv') !== -1,
          'Spiele ist zuerst offen');
 
-  gleich(w.el.kacheln.children.length, 3, 'im Reiter Spiele stehen 3 Kacheln');
+  gleich(w.el.kacheln.children.length, 4, 'im Reiter Spiele stehen 4 Kacheln');
   pruefe(w.el.kacheln.children[2].innerHTML.indexOf('Tower Defence') !== -1, 'Tower Defence ist dabei');
   pruefe(w.el.kacheln.children[2].innerHTML.indexOf('Neon-Wächter') !== -1 && w.el.kacheln.children[2].innerHTML.indexOf('Burg-Wächter') !== -1,
          'die Kachel nennt beide Welten (Neon-Wächter und Burg-Wächter)');
@@ -257,6 +257,19 @@ console.log('\n=== TEST: Reiter und Kacheln ===');
          'die Tower-Defence-Kachel zeigt das Alter');
   pruefe(w.el.kacheln.children[2].innerHTML.indexOf('👥 1–4 · Heimnetz') !== -1,
          'und dass bis zu 4 Kinder im Heimnetz zusammen spielen können');
+  const inseln = () => w.el.kacheln.children[3];
+  pruefe(inseln().innerHTML.indexOf('Himmelsinseln') !== -1 && inseln().href.indexOf('spiele/himmelsinseln') !== -1,
+         'Himmelsinseln ist dabei und verlinkt aufs Spiel');
+  pruefe(inseln().innerHTML.indexOf('8–14 Jahre') !== -1 && inseln().innerHTML.indexOf('👥 1–4 · Heimnetz') !== -1,
+         'mit Alter und Heimnetz-Zeichen');
+  pruefe(inseln().innerHTML.indexOf('Noch nicht gespielt') !== -1, 'ohne Held steht dort »Noch nicht gespielt«');
+  w.lauf(`schreibeSpeicher("p.${emma.profil.id}.himmelsinseln.held", { v: 1, stufe: 4, level: { windhafen: {}, kristallgrotten: {} } })`);
+  w.lauf('zeigeHauptmenue()');
+  pruefe(inseln().innerHTML.indexOf('Stufe 4 · 2 von 3 Splittern') !== -1, 'mit Held stehen Stufe und Splitter da');
+  w.lauf(`schreibeSpeicher("p.${emma.profil.id}.himmelsinseln.held", { stufe: "<img src=x>" })`);
+  w.lauf('zeigeHauptmenue()');
+  pruefe(inseln().innerHTML.indexOf('<img src=x>') === -1 && inseln().innerHTML.indexOf('Stufe 1 · 0 von 3') !== -1,
+         'ein kaputter Held bringt die Startseite nicht durcheinander');
   pruefe(w.el.kacheln.children[0].innerHTML.indexOf('Heimnetz') === -1,
          'beim Nikolaus steht nichts von Heimnetz');
   pruefe(w.el.kacheln.children[0].innerHTML.indexOf('Nikolaus') !== -1, 'Nikolaus ist dabei');
@@ -382,7 +395,7 @@ console.log('\n=== TEST: Ohne Profil (Gast) ===');
   pruefe(w.el.werZusatz.textContent.indexOf('nicht gespeichert') !== -1,
          'es wird erklärt, dass nichts gespeichert wird');
   gleich(w.el.knopfWechseln.textContent, 'Anmelden', 'der Knopf heißt jetzt "Anmelden"');
-  gleich(w.el.kacheln.children.length, 3, 'die Spiele sind trotzdem alle da');
+  gleich(w.el.kacheln.children.length, 4, 'die Spiele sind trotzdem alle da');
 }
 
 /* ============================================================

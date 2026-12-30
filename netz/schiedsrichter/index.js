@@ -10,7 +10,9 @@
 'use strict';
 
 const neonWaechter = require('./neon-waechter');
+const himmelsinseln = require('./himmelsinseln');
 
 module.exports = {
-  'neon-waechter': neonWaechter
+  'neon-waechter': neonWaechter,
+  'himmelsinseln': himmelsinseln
 };

@@ -4,10 +4,12 @@
    Für JEDES Spiel der Plattform, das mehrere Kinder an mehreren
    Geräten zusammenspielen lassen will. Zwei Teile:
 
-     new Spielraum({spiel, version, name, avatar})
+     new Spielraum({spiel, version, name, avatar, gepaeck})
          die Verbindung zum Heimserver (WebSocket an /netz/ws)
+         gepaeck: etwas Eigenes, das man mitbringt (z. B. der Held) —
+         freiwillig, später änderbar mit setzeGepaeck(…)
 
-     zeigeLobby(kasten, spielraum, {maxSpieler, zeigeOptionen})
+     zeigeLobby(kasten, spielraum, {maxSpieler, zeigeOptionen, zeigePlatz})
          die fertige Lobby: offene Räume, Plätze, Bereit, Start
 
    Tablets schlafen gern ein, und iPads trennen die Verbindung dabei
@@ -32,6 +34,7 @@ function Spielraum(o) {
   this.version = o.version;
   this.name = o.name;
   this.avatar = o.avatar;
+  this.gepaeck = o.gepaeck;
   this.adresse = o.adresse || spielraumAdresse();
   this.WS = o.WebSocket || (typeof WebSocket !== 'undefined' ? WebSocket : null);
   this.speicher = o.speicher !== undefined ? o.speicher : (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
@@ -128,7 +131,8 @@ Spielraum.prototype.verbinde = function () {
     selbst.fehlversuche = 0;
     selbst.letzteNachricht = selbst.uhr();
     selbst.schicke({ t: 'hallo', spiel: selbst.spiel, version: selbst.version,
-                     name: selbst.name, avatar: selbst.avatar, token: selbst.leseSchluessel() || undefined });
+                     name: selbst.name, avatar: selbst.avatar, token: selbst.leseSchluessel() || undefined,
+                     gepaeck: selbst.gepaeck });
     if (selbst.warSchonVerbunden) selbst.melde('wieder');
     selbst.warSchonVerbunden = true;
     selbst.melde('zustand', selbst.zustand);
@@ -252,6 +256,11 @@ Spielraum.prototype.erstelle = function (optionen) { return this.schicke({ t: 'e
 Spielraum.prototype.betrete = function (code, platz) { return this.schicke({ t: 'betrete', code: code, platz: platz }); };
 Spielraum.prototype.verlasse = function () { return this.schicke({ t: 'verlasse' }); };
 Spielraum.prototype.bereit = function () { return this.schicke({ t: 'bereit' }); };
+/* Das eigene Gepäck ändern — auch vor dem Verbinden, dann reist es mit »hallo« */
+Spielraum.prototype.setzeGepaeck = function (gepaeck) {
+  this.gepaeck = gepaeck;
+  return this.schicke({ t: 'gepaeck', gepaeck: gepaeck });
+};
 Spielraum.prototype.setzeOptionen = function (optionen) { return this.schicke({ t: 'optionen', optionen: optionen }); };
 Spielraum.prototype.starte = function () { return this.schicke({ t: 'starte' }); };
 Spielraum.prototype.nochmal = function () { return this.schicke({ t: 'nochmal' }); };
@@ -269,6 +278,7 @@ Spielraum.prototype.meinPlatz = function () {
    o.maxSpieler      wie viele Plätze ein Raum hat
    o.zeigeOptionen(element, optionen, darfAendern, aendere)
                      malt die Spiel-Einstellungen (z. B. die Karte)
+   o.zeigePlatz(element, sitz)  malt etwas zu einem Platz dazu (z. B. sitz.schild)
    o.standardOptionen  womit ein neuer Raum beginnt
    ============================================================ */
 function zeigeLobby(kasten, raum, o) {
@@ -382,6 +392,7 @@ function maleRaum(kasten, raum, o) {
     platz.appendChild(lobbyElement('b', '', s.name + (s.id === raum.ich ? ' (du)' : '')));
     platz.appendChild(lobbyElement('small', '',
       (s.id === r.gastgeber ? '👑 ' : '') + (!s.da ? '💤 weg' : s.bereit ? '✅ bereit' : '⏳ noch nicht bereit')));
+    if (o.zeigePlatz) o.zeigePlatz(platz, s);
     plaetze.appendChild(platz);
   }
   kasten.appendChild(plaetze);

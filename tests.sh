@@ -37,6 +37,10 @@ lauf "Tower Defence: Regeln und ganze Runden"          web/spiele/neon-waechter/
 lauf "Tower Defence: Allein spielen und Zwischenbilder" web/spiele/neon-waechter/test/test-quelle.js
 lauf "Tower Defence: Karten-Werkstatt"                 web/spiele/neon-waechter/test/test-editor.js
 lauf "Tower Defence: Pegel merken"                     web/spiele/neon-waechter/test/test-koennen.js
+lauf "Himmelsinseln: Kataloge und Held"                web/spiele/himmelsinseln/test/test-daten.js
+lauf "Himmelsinseln: Level prüfen und durchspielen"    web/spiele/himmelsinseln/test/test-level.js
+lauf "Himmelsinseln: Kampf, Rätsel, Verteidigen"       web/spiele/himmelsinseln/test/test-regeln.js
+lauf "Himmelsinseln: Eingabe, Zwischenbilder, Merken"  web/spiele/himmelsinseln/test/test-quelle.js
 lauf "Spielraum im Browser: Verbinden, Wachhund"       web/shared/test/test-spielraum.js
 lauf "Heimserver: WebSocket-Leitung"                   netz/test/test-websocket.js
 lauf "Heimserver: Räume, Plätze, Wiederkommen"         netz/test/test-raeume.js

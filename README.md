@@ -88,6 +88,20 @@ Teams pro Karte. In der **Karten-Werkstatt** malen Kinder ihre eigene Platine,
 spielen sie probe und nehmen sie mit in den Raum.
 Details: [LIESMICH.md](web/spiele/neon-waechter/LIESMICH.md)
 
+**Himmelsinseln** 👥 — [`web/spiele/himmelsinseln/`](web/spiele/himmelsinseln/)
+Ein Abenteuer von oben für 8- bis 14-Jährige, **allein oder im Heimnetz mit bis
+zu 4 Kindern an verschiedenen Geräten**: Der Himmelskompass ist zerbrochen, und
+die Crew eines Luftschiffs holt die Splitter zurück. Rätsel lösen (zwei Platten
+gleichzeitig, Hebel in der richtigen Reihenfolge, Runen), Leuten helfen,
+Leuchtfeuer und Kristallherz gegen Wellen von Sturmwesen verteidigen, Schätze
+finden — und am Ende steht der Sturmfürst. **Vier Klassen** mit eigenen Aufgaben
+im Team (Sturmschild, Windpfeil, Blitzweber, Tauhüter), drei Level von der Wiese
+über dunkle Grotten bis zur Sturmfeste, drei Schwierigkeiten. **Stufe, Gold und
+Schätze bleiben** — pro Profil gespeichert und auf allen Geräten im Haus da.
+Zwischen den Leveln: Luftschiff mit Rucksack, Händler und Himmelskarte. Mit
+Finger, Maus oder Tastatur (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>).
+Details und eigene Level: [LIESMICH.md](web/spiele/himmelsinseln/LIESMICH.md)
+
 ### 🧠 Quiz
 
 **Rettet die ISS!** — [`web/quiz/rettet-die-iss/`](web/quiz/rettet-die-iss/)
@@ -251,6 +265,9 @@ web/                        ← das liefert der Webserver aus
 │                           testbar) + quelle.js + zeichne.js (Neon) + zeichne-burg.js
 │                           + bilder-burg.js (Pixel-Kunst) + klang.js + seite.js + netz.js
 │                           + editor.js
+├── spiele/himmelsinseln/   regeln/ (Kataloge, Kampf, Rätsel, level/ — läuft auch auf dem
+│                           Heimserver) + quelle.js + zeichne.js + bilder.js + klang.js
+│                           + eingabe.js + lager.js (Luftschiff) + seite.js + netz.js
 ├── quiz/rettet-die-iss/    übernommen; die Bestenliste ist jetzt die gemeinsame
 ├── schule/mathe/           aufgaben.js (Kern) + aufgaben-klasse3/5.js + mathe.js
 ├── schule/englisch/        vokabeln.js (Kern) + vokabeln-klasse5.js + englisch.js
