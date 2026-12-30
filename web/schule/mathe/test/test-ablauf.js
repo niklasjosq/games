@@ -158,13 +158,13 @@ console.log('\n=== TEST: Übersicht ===');
   const w = frischeWelt();
   gleich(w.lauf('offeneKlasse'), 'klasse3', 'die 3. Klasse ist zuerst offen');
   pruefe(w.el.uebersicht.classList.contains('aktiv'), 'der Übersichts-Bildschirm ist sichtbar');
-  gleich(w.el.lektionen.children.length, 5, 'für die 3. Klasse stehen 5 Lektionen da');
+  gleich(w.el.lektionen.children.length, 8, 'für die 3. Klasse stehen 8 Lektionen da');
   gleich(w.el.klassenwahl.children.length, 2, 'es gibt zwei Klassenstufen zur Auswahl');
 
   // Auf die 5. Klasse umschalten
   w.el.klassenwahl.children[1].onclick();
   gleich(w.lauf('offeneKlasse'), 'klasse5', 'Umschalten auf die 5. Klasse geht');
-  gleich(w.el.lektionen.children.length, 6, 'für die 5. Klasse stehen 6 Lektionen da');
+  gleich(w.el.lektionen.children.length, 9, 'für die 5. Klasse stehen 9 Lektionen da');
 }
 
 /* ============================================================
@@ -362,6 +362,52 @@ console.log('\n=== TEST: Antwortfelder ===');
   beide[1].value = '2';
   gleich(w.lauf(`leseAntwort(document.getElementById('uebungAntwortzeile'),
                  {eingabe: 'rest'})`), '9 R 2', 'aus zwei Feldern wird "9 R 2"');
+}
+
+/* ============================================================
+   TEST 8: Der Rechenweg erscheint nach einem Fehler
+   ============================================================ */
+console.log('\n=== TEST: Rechenweg beim Üben und im Rückblick ===');
+{
+  const w = frischeWelt();
+  w.lauf('starteUebung(findeLektion("klasse3", "schriftlich"))');
+  pruefe(w.el.uebungWeg.classList.contains('versteckt'), 'vor der Antwort ist kein Rechenweg zu sehen');
+
+  // Richtig: kein Rechenweg nötig
+  antworteRichtig(w, 'uebungAntwortzeile', true);
+  w.lauf('antwortAbschicken()');
+  pruefe(w.el.uebungWeg.classList.contains('versteckt'), 'nach einer richtigen Antwort bleibt er weg');
+  w.lauf('antwortAbschicken()');
+
+  // Falsch: der Rechenweg erscheint im Karoheft
+  antworteRichtig(w, 'uebungAntwortzeile', false);
+  w.lauf('antwortAbschicken()');
+  pruefe(!w.el.uebungWeg.classList.contains('versteckt'), 'nach einem Fehler erscheint der Rechenweg');
+  const heft = w.el.uebungWeg.children[0];
+  pruefe(heft && heft.className === 'rechenweg', 'er steht in einem Heft-Kasten');
+  const karo = heft.children.find((k) => k.className === 'karo');
+  const weg = w.lauf('LAUF.aufgabe.rechenweg');
+  gleich(karo.children.length, weg.breite * weg.zeilen.length, 'jede Zeile hat so viele Kästchen, wie das Heft breit ist');
+  pruefe(karo.children.some((k) => k.className.indexOf('strich') !== -1), 'unter der Rechnung ist ein Strich');
+  pruefe(heft.children.some((k) => k.className === 'schritte' && k.children.length > 0),
+         'darunter stehen die Schritte in Worten');
+
+  // Nächste Aufgabe: der alte Rechenweg verschwindet
+  w.lauf('antwortAbschicken()');
+  pruefe(w.el.uebungWeg.classList.contains('versteckt'), 'bei der nächsten Aufgabe ist er wieder weg');
+  gleich(w.el.uebungWeg.children.length, 0, 'und der alte Inhalt ist geräumt');
+
+  // Test mit lauter Fehlern: im Rückblick lässt sich der Rechenweg aufklappen
+  w.lauf('starteTest(findeLektion("klasse5", "dividieren"))');
+  let mitWeg = 0;
+  for (let i = 1; i <= 10; i++) {
+    if (w.lauf('LAUF.aufgabe.rechenweg')) mitWeg++;
+    antworteRichtig(w, 'testAntwortzeile', false);
+    w.lauf('testAntwortAbschicken()');
+  }
+  const aufklapper = w.el.ergebnisRueckblick.children.filter(
+    (li) => li.children.some((k) => k.tagName === 'DETAILS'));
+  gleich(aufklapper.length, mitWeg, 'jede falsche Aufgabe mit Rechenweg hat ihn zum Aufklappen');
 }
 
 /* ---------------- Ergebnis ---------------- */

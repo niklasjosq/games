@@ -1,0 +1,64 @@
+/* ============================================================
+   SPIELRAUM — wie die Lobby aussieht (für alle Mehrspieler-Spiele).
+   Baut auf shared/basis.css auf.
+   ============================================================ */
+
+.lobbyzustand { font-size: 15px; opacity: .85; margin-bottom: 10px; }
+.lobbyzustand.aus { color: #ffb3c1; opacity: 1; font-weight: 700; }
+.lobbykinder { font-size: 17px; margin-bottom: 10px; color: var(--gelb); }
+
+.raumkarte {
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 2px solid var(--rand);
+  background: rgba(0, 0, 0, .22);
+}
+.raumkarte .gross { margin-top: 10px; }
+.raumkarte .klein { margin-top: 8px; display: block; }
+
+.raumkopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.raumkopf h2 { margin: 0; }
+.raumcode {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .1);
+}
+
+.raumleute { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.raumtier { font-size: 16px; padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, .07); }
+.raumtier.weg { opacity: .5; }
+
+.plaetze {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.platz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  border: 2px solid var(--rand);
+  background: rgba(13, 20, 51, .85);
+  text-align: center;
+}
+.platz.ich { border-color: var(--gruen); }
+.platz.weg { opacity: .5; }
+.platz.frei { justify-content: center; opacity: .45; border-style: dashed; min-height: 110px; }
+.platztier { font-size: 36px; }
+.platz small { font-size: 14px; opacity: .85; }
+
+.lobbyoptionen { margin: 10px 0; }

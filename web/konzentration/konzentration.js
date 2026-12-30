@@ -968,6 +968,11 @@ function beendeRunde() {
    LOSLEGEN
    ============================================================ */
 
+/* Neues vom Heimserver (Stufen von einem anderen Gerät): Übersicht neu malen, wenn sie offen ist */
+if (typeof beiHeimspeicher === 'function') {
+  beiHeimspeicher(function () { if ($('uebersicht').classList.contains('aktiv')) zeichneUebersicht(); });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   const hash = String(location.hash || '').replace('#', '');
   if (findeGruppe(hash)) LAUF.gruppe = hash;

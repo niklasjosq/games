@@ -70,8 +70,8 @@ console.log('\n=== TEST: Lektionen ===');
   pruefe(alleGrossGenug, 'jede Lektion hat mindestens 20 Wörter');
   pruefe(testWerteOk, 'jede Lektion hat sinnvolle Testwerte');
 
-  pruefe(WOERTER.length >= 350 && WOERTER.length <= 450,
-         'es sind zwischen 350 und 450 Wörter (' + WOERTER.length + ')');
+  pruefe(WOERTER.length >= 350 && WOERTER.length <= 600,
+         'es sind zwischen 350 und 600 Wörter (' + WOERTER.length + ')');
 
   // Die Lektions-Kennungen werden zu Speicherschlüsseln — nur ASCII
   let idsSauber = true;

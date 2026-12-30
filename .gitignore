@@ -22,3 +22,6 @@ id_rsa*
 id_ed25519*
 .env
 .env.*
+
+# Ruhmeshalle aus dem Bastelmodus (node netz/server.js --web)
+netz/daten/

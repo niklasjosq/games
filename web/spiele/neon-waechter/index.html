@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Defence</title>
+<link rel="stylesheet" href="../../shared/basis.css">
+<link rel="stylesheet" href="../../shared/spielraum.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-welt="neon">
+
+<div id="sterne"></div>
+
+<main id="buehne" class="weit">
+
+  <!-- ================= WELT WÄHLEN ================= -->
+  <section id="weltwahl" class="bildschirm aktiv">
+    <a class="zurueck" href="../../index.html">← Zurück zur Übersicht</a>
+
+    <h1 class="titel">🛡️ Tower Defence</h1>
+    <p class="untertitel">Baue Türme an den Weg und halte alle auf, bevor sie ans Ziel kommen. Wo willst du spielen?</p>
+
+    <div class="weltkarten">
+      <button id="weltNeon" class="weltkarte neon" data-welt="neon">
+        <canvas width="160" height="100" aria-hidden="true"></canvas>
+        <b>💠 Neon-Wächter</b>
+        <span>In der leuchtenden Neon-Stadt hüpfen freche <b>Glitchies</b> zum Beat-Kern. Pixel-Laser, Disco-Kugeln, Bass-Boxen — und ein Techno-Beat.</span>
+        <small class="weltzeile"></small>
+      </button>
+      <button id="weltBurg" class="weltkarte burg" data-welt="burg">
+        <canvas width="160" height="100" aria-hidden="true"></canvas>
+        <b>🏰 Burg-Wächter</b>
+        <span>Aus dem Dunkelwald kommen die <b>Rabauken</b> und wollen den Kronschatz stibitzen. Bogentürme, Kanonen, Drachen — und eine Trommel.</span>
+        <small class="weltzeile"></small>
+      </button>
+    </div>
+    <p class="hinweistext">Beide Welten haben dieselben Regeln, aber eigene Türme, eigene Wesen und eigene Karten. Wechseln kannst du jederzeit.</p>
+  </section>
+
+  <!-- ================= LANDING-PAGE ================= -->
+  <section id="start" class="bildschirm">
+    <div class="startleiste">
+      <a class="zurueck" href="../../index.html">← Zurück zur Übersicht</a>
+      <button id="knopfWeltWechseln" class="klein">🔁 Welt wechseln</button>
+    </div>
+
+    <h1 class="titel welttitel" id="startTitel">💠 Neon-Wächter</h1>
+    <p class="untertitel" id="startUntertitel"></p>
+
+    <div class="startspalten">
+
+      <div class="karte">
+        <h2>Worum geht's?</h2>
+        <p class="fliesstext" id="startGeschichte"></p>
+
+        <h2>Wähle eine Karte</h2>
+        <div id="kartenWahl" class="kartenwahl"></div>
+        <button id="knopfWerkstatt" class="klein werkstattknopf">🖌️ Eigene Karte malen</button>
+
+        <div class="knopfreihe">
+          <button id="knopfAllein" class="gross">Allein spielen 🎧</button>
+          <button id="knopfHeimnetz" class="gross blau">Im Heimnetz spielen 👥</button>
+        </div>
+
+        <h2>Die Türme</h2>
+        <p class="hinweistext" id="turmHinweis"></p>
+        <div id="turmListe" class="turmliste"></div>
+
+        <h2 id="wesenTitel">Die Glitchies</h2>
+        <div id="glitchieLexikon" class="glitchielexikon"></div>
+
+        <details class="wirkungskasten">
+          <summary id="wirkungTitel">📋 Übersicht: Welcher Turm hilft gegen wen?</summary>
+          <div class="tabellenrahmen"><table id="wirkungsTabelle" class="wirkungstabelle"></table></div>
+          <p class="hinweistext" id="wirkungHinweis"></p>
+        </details>
+
+        <h2>So geht's</h2>
+        <table class="tastentabelle">
+          <tr><td>Turm wählen</td><td>unten antippen oder <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>ß</kbd></td></tr>
+          <tr><td>Bauen</td><td id="soBauen">auf ein freies Feld neben der Bahn tippen (am Tablet zweimal)</td></tr>
+          <tr><td>Verbessern / Verkaufen</td><td>auf einen eigenen Turm tippen</td></tr>
+          <tr><td>Nächste Welle</td><td id="soWelle"><b>Los!</b> oder <kbd>Leertaste</kbd> — früher starten bringt Extra-Energie</td></tr>
+          <tr><td>Pause</td><td><kbd>P</kbd> (nur allein)</td></tr>
+          <tr><td>Schneller</td><td>⏩ oder <kbd>T</kbd>: 2×, 3×, 4× — und wieder normal. Im Heimnetz dreht auf, wer den Raum aufgemacht hat; bremsen darf jedes Kind, und die Bauzeit bleibt normal.</td></tr>
+          <tr><td id="soPegelName">🔥 Glitch-Pegel</td><td id="soPegel"></td></tr>
+          <tr><td>Im Heimnetz</td><td id="soHeimnetz"></td></tr>
+        </table>
+      </div>
+
+      <div class="karte schmal">
+        <h2>Deine Punkte</h2>
+        <p id="deinBestwert" class="grosszahl">–</p>
+        <p class="hinweistext" id="werSpielt">Als Gast — Punkte werden nicht gespeichert.</p>
+
+        <h2>🏆 Bestenliste</h2>
+        <ol id="bestenliste" class="bestenliste">
+          <li class="leer">Noch keine Punkte</li>
+        </ol>
+        <p class="hinweistext">Eine Liste für beide Welten.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= KARTEN-WERKSTATT ================= -->
+  <section id="editor" class="bildschirm">
+    <a class="zurueck" href="#" id="editorZurueck">← Zurück</a>
+    <h1 class="titel welttitel">🖌️ Karten-Werkstatt</h1>
+    <p class="untertitel" id="editorUntertitel"></p>
+
+    <div id="werkzeuge" class="bauleiste werkzeugleiste"></div>
+    <canvas id="editorLeinwand" width="960" height="600"></canvas>
+    <p id="editorStatus" class="spielhinweis"></p>
+
+    <div class="knopfreihe werkstattknoepfe">
+      <input type="text" id="editorName" maxlength="20" placeholder="Name der Karte" autocomplete="off">
+      <button id="editorSpeichern" class="klein">💾 Speichern</button>
+      <button id="editorLeeren" class="klein gefahr">🗑 Neu anfangen</button>
+      <button id="editorProbe" class="gross">▶ Probespielen</button>
+    </div>
+
+    <div class="karte breit">
+      <h2>Deine Karten</h2>
+      <div id="eigeneKartenListe" class="kartenwahl"></div>
+      <p class="hinweistext">Eigene Karten liegen in diesem Browser. Im Heimnetz kann sie wählen, wer den Raum aufmacht —
+        in die Ruhmeshalle kommen sie nicht.</p>
+    </div>
+  </section>
+
+  <!-- ================= LOBBY (im Heimnetz) ================= -->
+  <section id="lobby" class="bildschirm">
+    <a class="zurueck" href="#" id="lobbyZurueck">← Zurück</a>
+    <h1 class="titel welttitel">👥 Im Heimnetz spielen</h1>
+    <p class="untertitel" id="lobbyUntertitel"></p>
+    <div class="karte breit">
+      <div id="lobbyKasten"></div>
+    </div>
+    <p id="lobbyHinweis" class="spielhinweis"></p>
+    <div class="karte breit">
+      <h2 id="ruhmTitel">🏆 Ruhmeshalle</h2>
+      <ol id="ruhmListe" class="bestenliste"><li class="leer">…</li></ol>
+      <p class="hinweistext">Die besten Teams im Heimnetz. Gespeichert auf dem Heimserver im Haus — nur Vorname, Tierbild und Punkte.</p>
+    </div>
+  </section>
+
+  <!-- ================= SPIELBILDSCHIRM ================= -->
+  <section id="spiel" class="bildschirm">
+    <div class="hud">
+      <span id="hudHerzenKasten" title="So viele Herzen hat der Beat-Kern noch">❤️ <b id="hudHerzen">20</b></span>
+      <span>🌊 Welle <b id="hudWelle">0</b>/<span id="hudWellen">10</span></span>
+      <span id="hudGeldKasten" title="Deine Energie zum Bauen"><span id="hudGeldSymbol">⚡</span> <b id="hudEnergie">0</b></span>
+      <span title="Punkte für das ganze Team">⭐ <b id="hudPunkte">0</b></span>
+      <span id="hudPegelKasten" class="hudpegel" title="Glitch-Pegel: steigt, wenn ihr eine Welle locker schafft">🔥 <b id="hudPegel">0</b></span>
+      <span class="hudknoepfe">
+        <button id="knopfLos" class="klein los">Los! ▶</button>
+        <button id="knopfTempo" class="klein" title="Schneller: 2× (T)">⏩</button>
+        <button id="knopfPause" class="klein" title="Pause">⏸</button>
+        <button id="knopfTon" class="klein" title="Musik an oder aus">🔊</button>
+        <button id="knopfVerlassen" class="klein versteckt" title="Raum verlassen">🚪</button>
+      </span>
+    </div>
+
+    <div id="teamLeiste" class="teamleiste versteckt"></div>
+
+    <canvas id="leinwand" width="960" height="600"></canvas>
+
+    <p id="hinweis" class="spielhinweis">Wähle unten einen Turm und tippe dann auf ein freies Feld neben der Bahn.</p>
+
+    <div id="bauLeiste" class="bauleiste"></div>
+
+    <div id="turmInfo" class="turminfo versteckt">
+      <span class="turminfotexte"><span id="turmInfoText"></span><small id="turmInfoWirkung"></small></span>
+      <button id="knopfVerbessern" class="klein">⬆️ Verbessern</button>
+      <button id="knopfVerkaufen" class="klein gefahr">💰 Verkaufen</button>
+      <button id="knopfTurmZu" class="klein">✖</button>
+    </div>
+
+    <div id="signalLeiste" class="signalleiste versteckt"></div>
+  </section>
+
+  <!-- ================= ENDBILDSCHIRM ================= -->
+  <section id="ende" class="bildschirm">
+    <h1 class="titel" id="endeTitel">Geschafft!</h1>
+
+    <div class="karte schmal">
+      <p class="sterne" id="endeSterne"></p>
+      <p class="grosszahl" id="endePunkte">0</p>
+      <p class="fliesstext mitte" id="endeGrund"></p>
+      <p class="hinweistext" id="endeZusatz"></p>
+      <p class="pegelzeile" id="endePegel"></p>
+      <p class="ruhm" id="endeRuhm"></p>
+      <div id="endeTeam" class="endeteam"></div>
+
+      <h2>🏆 Bestenliste</h2>
+      <ol id="endeBestenliste" class="bestenliste"></ol>
+
+      <button id="knopfNochmal" class="gross">Nochmal spielen 🔁</button>
+      <div class="knopfreihe">
+        <button id="knopfAndereKarte" class="klein">Andere Karte</button>
+        <a class="zurueck" href="../../index.html">← Zurück zur Übersicht</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PAUSE ================= -->
+  <div id="pause" class="overlay">
+    <div class="karte schmal">
+      <h1 class="titel">⏸️ Pause</h1>
+      <button id="knopfWeiter" class="gross">Weiterspielen</button>
+      <button id="knopfAufgeben" class="klein">Aufgeben</button>
+    </div>
+  </div>
+
+</main>
+
+<script src="../../shared/speicher.js"></script>
+<script src="../../shared/profil.js"></script>
+<script src="../../shared/heimspeicher.js"></script>
+<script src="karten.js"></script>
+<script src="regeln.js"></script>
+<script src="quelle.js"></script>
+<script src="klang.js"></script>
+<script src="zeichne.js"></script>
+<script src="bilder-burg.js"></script>
+<script src="zeichne-burg.js"></script>
+<script src="koennen.js"></script>
+<script src="seite.js"></script>
+<script src="editor.js"></script>
+<script src="../../shared/spielraum.js"></script>
+<script src="netz.js"></script>
+</body>
+</html>

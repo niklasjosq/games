@@ -4,7 +4,13 @@
    Jedes Kind legt sich ein Profil an: Name, ein Tier-Bild und eine
    vierstellige PIN. Die PIN ist nur ein kleiner Riegel, damit man
    nicht versehentlich im Profil vom Geschwisterkind landet — sie ist
-   KEIN echter Schutz (sie steht im Klartext im Browser).
+   KEIN echter Schutz.
+
+   Die Profile gleichen sich über den Heimserver mit allen Geräten im
+   Haus ab (heimspeicher.js). Darum steht die PIN nicht im Klartext da,
+   sondern nur ein Prüfwert (pinHash). Ehrlich gesagt: bei nur 10 000
+   möglichen PINs lässt sich auch der zurückrechnen — er verhindert nur,
+   dass man die PIN einfach ablesen kann.
    ============================================================ */
 
 const AVATARE = ['🦊', '🐼', '🦄', '🐯', '🐸', '🦉', '🐙', '🦖',
@@ -13,11 +19,39 @@ const AVATARE = ['🦊', '🐼', '🦄', '🐯', '🐸', '🦉', '🐙', '🦖',
 const PIN_LAENGE = 4;
 const NAME_MAX = 12;
 
+/* ---------- Der Prüfwert einer PIN ----------
+   Auf allen Geräten derselbe (fester Zusatz statt Zufall), damit sich
+   beim Abgleich gleiche Kinder auf verschiedenen Tablets erkennen.
+   (cyrb53 — klein, schnell, braucht kein HTTPS wie crypto.subtle) */
+function pinPruefwert(pin) {
+  const text = 'creif-pin:' + String(pin);
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
 /* ---------- Alle Profile lesen und schreiben ---------- */
 
 function ladeProfile() {
   const liste = leseSpeicher('profile', []);
-  return Array.isArray(liste) ? liste : [];
+  if (!Array.isArray(liste)) return [];
+  // Alte Profile hatten die PIN im Klartext — einmal in den Prüfwert umwandeln
+  let umgewandelt = false;
+  for (const p of liste) {
+    if (p && typeof p.pin === 'string' && !p.pinHash) {
+      p.pinHash = pinPruefwert(p.pin);
+      delete p.pin;
+      umgewandelt = true;
+    }
+  }
+  if (umgewandelt) speichereProfile(liste);
+  return liste;
 }
 
 function speichereProfile(liste) {
@@ -48,7 +82,7 @@ function neuesProfil(name, avatar, pin) {
     id: neueId(),
     name: name,
     avatar: avatar || AVATARE[0],
-    pin: pin,
+    pinHash: pinPruefwert(pin),
     erstellt: new Date().toISOString().slice(0, 10)
   };
   liste.push(profil);
@@ -73,7 +107,8 @@ function setzePin(id, neuePin) {
   const liste = ladeProfile();
   const profil = liste.find(function (p) { return p.id === id; });
   if (!profil) return false;
-  profil.pin = String(neuePin);
+  profil.pinHash = pinPruefwert(neuePin);
+  delete profil.pin;
   speichereProfile(liste);
   return true;
 }
@@ -82,7 +117,7 @@ function setzePin(id, neuePin) {
 
 function pinStimmt(id, pin) {
   const profil = profilNachId(id);
-  return !!profil && profil.pin === String(pin);
+  return !!profil && profil.pinHash === pinPruefwert(String(pin));
 }
 
 function meldeAn(id, pin) {

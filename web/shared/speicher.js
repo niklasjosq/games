@@ -1,9 +1,12 @@
 /* ============================================================
    SPEICHER — alles, was sich die Plattform merkt.
 
-   Wichtig: Es gibt keinen Server! Alles wird direkt im Browser
-   gespeichert (localStorage). Das heißt: Auf jedem Gerät (Tablet,
-   Laptop) gibt es eigene Profile und eigene Punkte.
+   Gespeichert wird immer zuerst direkt im Browser (localStorage) —
+   so läuft alles auch ganz ohne Server. Ist der Heimserver da, gleicht
+   heimspeicher.js Profile, Punkte, Bestenlisten und Lernstand im
+   Hintergrund mit allen Geräten im Haus ab. Dafür ruft dieser Speicher
+   zwei kleine Haken auf (heimspeicherGeaendert, heimspeicherBestenEintrag),
+   wenn es sie gibt. Ohne heimspeicher.js bleibt alles auf dem Gerät.
    ============================================================ */
 
 /* Alle unsere Schlüssel fangen mit "plattform." an, damit wir dem
@@ -35,19 +38,23 @@ function leseSpeicher(schluessel, standard) {
 function schreibeSpeicher(schluessel, wert) {
   try {
     localStorage.setItem(PRAEFIX + schluessel, JSON.stringify(wert));
-    return true;
   } catch (e) {
     return false;
   }
+  if (typeof heimspeicherGeaendert === 'function') heimspeicherGeaendert(schluessel, wert);
+  return true;
 }
 
 function loescheSpeicher(schluessel) {
   try {
     localStorage.removeItem(PRAEFIX + schluessel);
   } catch (e) { /* egal */ }
+  if (typeof heimspeicherGeaendert === 'function') heimspeicherGeaendert(schluessel, null);
 }
 
-/* Alles zu einem Profil wegräumen (wenn ein Profil gelöscht wird) */
+/* Alles zu einem Profil wegräumen (wenn ein Profil gelöscht wird).
+   Den Heimserver muss man nicht einzeln fragen: wird dort das Profil
+   gelöscht, räumt er alles dazu selbst weg — auf allen Geräten. */
 function loescheProfilDaten(profilId) {
   try {
     const anfang = PRAEFIX + 'p.' + profilId + '.';
@@ -106,18 +113,29 @@ function holeBestwert(spielId, profilId) {
   return eintrag ? (eintrag.bestwert || 0) : 0;
 }
 
-/* ---------- Bestenliste: gilt für das ganze Gerät ---------- */
+/* ---------- Bestenliste: für alle Geräte im Haus ----------
+   Mit Heimserver sehen alle Geräte dieselbe Liste; jede Runde bekommt
+   dafür eine eigene Nummer (nr), damit sie nie doppelt zählt. */
 
 function holeBestenliste(spielId) {
   const liste = leseSpeicher('bestenliste.' + spielId, []);
-  return Array.isArray(liste) ? liste : [];
+  return Array.isArray(liste) ? liste.slice(0, BESTENLISTE_LAENGE) : [];
 }
 
-function merkeInBestenliste(spielId, name, punkte, avatar) {
-  const liste = holeBestenliste(spielId);
-  liste.push({ name: name, punkte: punkte, avatar: avatar || '👤', datum: heute() });
-  liste.sort(function (a, b) { return b.punkte - a.punkte; });
-  schreibeSpeicher('bestenliste.' + spielId, liste.slice(0, BESTENLISTE_LAENGE));
+/* zusatz: eine kurze Angabe, die mit angezeigt wird (z. B. die Stufe im Quiz) */
+function merkeInBestenliste(spielId, name, punkte, avatar, zusatz) {
+  const eintrag = { nr: rundenNummer(), name: name, punkte: punkte, avatar: avatar || '👤', datum: heute() };
+  if (zusatz !== undefined && zusatz !== null) eintrag.zusatz = String(zusatz);
+  const liste = leseSpeicher('bestenliste.' + spielId, []);
+  const neu = (Array.isArray(liste) ? liste : []).concat([eintrag]);
+  neu.sort(function (a, b) { return b.punkte - a.punkte; });
+  schreibeSpeicher('bestenliste.' + spielId, neu.slice(0, BESTENLISTE_LAENGE));
+  if (typeof heimspeicherBestenEintrag === 'function') heimspeicherBestenEintrag(spielId, eintrag);
+  return eintrag;
+}
+
+function rundenNummer() {
+  return Date.now().toString(36) + Math.floor(Math.random() * 1679616).toString(36);
 }
 
 /* ============================================================

@@ -11,11 +11,11 @@ ohne Internet, ohne Anmeldung bei irgendeinem Dienst, ohne Datenbank.
         ├────────────────────────────────────────────────────┤
         │  🎮 Spiele   🧠 Quiz   📚 Schule   🧩 Konzentration │
         ├────────────────────────────────────────────────────┤
-        │  ┌───────────┐  ┌───────────┐                      │
-        │  │ 🎅        │  │ ⛏️        │                      │
-        │  │ Nikolaus  │  │ NiceCraft │                      │
-        │  │ 5 Level   │  │ 3D bauen  │                      │
-        │  └───────────┘  └───────────┘                      │
+        │  ┌───────────┐  ┌───────────┐  ┌──────────────┐    │
+        │  │ 🎅        │  │ ⛏️        │  │ 🛡️           │    │
+        │  │ Nikolaus  │  │ NiceCraft │  │ Tower Defence│    │
+        │  │ 5 Level   │  │ 3D bauen  │  │ 2 Welten     │    │
+        │  └───────────┘  └───────────┘  └──────────────┘    │
         └────────────────────────────────────────────────────┘
 ```
 
@@ -29,6 +29,14 @@ python3 -m http.server 8000
 
 Dann im Browser `http://localhost:8000` öffnen. Mehr braucht es nicht — kein
 `npm install`, kein Build, keine Abhängigkeiten.
+
+Für Spiele mit mehreren Kindern an verschiedenen Geräten (👥 auf der Kachel)
+und für Profile und Punkte, die alle Geräte sehen, gibt es statt `http.server`
+den Heimserver im Bastelmodus — auch er braucht nur `node`, keine Pakete:
+
+```bash
+node netz/server.js --web     # http://localhost:8000, andere Geräte: http://<ip>:8000
+```
 
 ## Was gibt es?
 
@@ -46,6 +54,39 @@ Eine 3D-Welt zum Herumlaufen und Bauen: Klötze abbauen, Klötze setzen,
 acht Sorten zur Auswahl. Steuerung: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
 laufen, Maus umschauen, <kbd>Leertaste</kbd> springen, Maustasten bauen und abbauen.
 Am besten mit einer echten Maus.
+
+**Tower Defence** 👥 — [`web/spiele/neon-waechter/`](web/spiele/neon-waechter/)
+Tower-Defense von oben für 8- bis 12-Jährige, in **zwei Welten**, die man am
+Anfang wählt (oder direkt mit `#neon` / `#burg` in der Adresse):
+**💠 Neon-Wächter** in einer Neon-Techno-Stadt und **🏰 Burg-Wächter** im Stil
+der alten Fantasy-Strategiespiele — Pixel-Landschaft mit Wiesen, Wäldern,
+Bächen und Burgmauern, Holz- und Pergament-Oberfläche, Gold statt Energie,
+Trommel und Laute statt Techno. In der Burg wollen die **Rabauken** (Kobolde,
+Wichtel, Glibber, Blechritter, Flederiche … und ihr Koboldkönig) den
+**Kronschatz** stibitzen; elf Türme vom Bogenturm über Kanone und Drachenturm
+bis zur Windmühle **verscheuchen** sie, und jeder lässt eine Goldmünze fallen.
+Zwölf eigene Karten von Dorfweg bis zur Vulkanschlucht mit Lava-Flüssen. Beide Welten haben dieselben
+Regeln (jede Turm-Art gibt es in beiden), dieselbe Bestenliste und das
+Heimnetz.
+Neon-Wächter: Freche, aber freundliche **Glitchies** hüpfen über leuchtende Leiterbahnen zum
+**Beat-Kern**; elf Türme (vom Pixel-Laser über Prisma-Strahl und
+Blasen-Pumpe bis zum Scheinwerfer) **entstören** sie, und aus jedem wird wieder
+eine Note. Zehn Glitchie-Arten mit eigenen Stärken — fliegende, getarnte, mit
+Schild, mit Blechhelm, heilende —, und die Startseite erklärt, welcher Turm
+gegen welchen Glitchie hilft. Neunzehn Karten in fünf Stufen (leicht, mittel, schwer, profi und meister mit 15 Wellen) — von
+Neon-Herz bis Glitch-Burg —, jede in
+eigenen Neon-Farben, mit Bahnen bis 74 Felder lang; 10 Wellen (Profi: 12), eine
+Runde dauert etwa 8 bis 12 Minuten, gewonnen ist mit bis zu drei Sternen. Dazu ein leiser Techno-Beat, auf den die Bass-Boxen
+wummern. Mit Maus oder Finger spielbar.
+Der **🔥 Glitch-Pegel** passt sich an: Wer eine Welle locker schafft, bekommt
+zähere Glitchies und mehr Punkte; wer Herzen verliert, bekommt leise Hilfe.
+Jedes Profil merkt sich pro Karte, wie heiß es beim nächsten Mal anfängt.
+**Allein** — oder **im Heimnetz mit bis zu 4 Kindern an verschiedenen Geräten**:
+jedes Kind mit eigener Energie und Farbe, ein gemeinsamer Kern, Energie
+verschenken, Zeichen geben (👍 🆘 🎉 ⏳) und eine **Ruhmeshalle** der besten
+Teams pro Karte. In der **Karten-Werkstatt** malen Kinder ihre eigene Platine,
+spielen sie probe und nehmen sie mit in den Raum.
+Details: [LIESMICH.md](web/spiele/neon-waechter/LIESMICH.md)
 
 ### 🧠 Quiz
 
@@ -66,19 +107,29 @@ Zwei Klassenstufen, je Lektion zwei Modi:
 
 | 3. Klasse (8 Jahre) | 5. Klasse (10 Jahre) |
 |---|---|
-| Plus und Minus bis 1000 | Große Zahlen bis eine Million |
-| Das kleine Einmaleins | Schriftlich rechnen |
-| Teilen mit Rest | Brüche |
-| Sachaufgaben | Dezimalzahlen |
-| Geld, Zeit und Längen | Einheiten umrechnen |
+| Plus und Minus bis 1000 (im Kopf, ergänzen, überschlagen, Zahlenmauern) | Große Zahlen (auch Zahlwörter und römische Zahlen) |
+| Schriftlich plus und minus | Schriftlich multiplizieren |
+| Das kleine Einmaleins | Schriftlich dividieren |
+| Teilen mit Rest | Schriftlich rechnen — gemischt |
+| Sachaufgaben | Klammern und Rechenregeln (auch Potenzen) |
+| Geld, Zeit und Längen | Brüche |
+| Gewichte (Gramm und Kilogramm) | Dezimalzahlen |
+| Sachaufgaben mit Gewichten | Einheiten umrechnen (auch Maßstab) |
 | | Umfang und Fläche |
+
+**Rechenweg wie im Heft:** Bei den schriftlichen Aufgaben (plus, minus, mal,
+geteilt) steht nach einem Fehler der ganze Rechenweg da — Kästchen für Kästchen
+wie im Karoheft, mit Überträgen, Strichen und den Schritten in Worten
+(„24 : 3 = 8, denn 8 · 3 = 24 … Hol die 6 herunter“). Im Testrückblick lässt
+er sich bei jeder falschen Aufgabe aufklappen. Abgezogen wird mit Umtauschen
+(„Tausche 1 Zehner in 10 Einer um“).
 
 Die Aufgaben werden jedes Mal neu gewürfelt, es gibt also keine Lösung zum
 Auswendiglernen. Bei den Eingaben sind wir großzügig: `3,5` und `3.5` gelten
-beide, `17:30` genauso wie `1730`.
+beide, `17:30` genauso wie `1730`, `Quotient` genauso wie `der Quotient`.
 
 **Englisch** — [`web/schule/englisch/`](web/schule/englisch/)
-Über 400 Vokabeln für die 5. Klasse in 12 Lektionen, sortiert nach den *Themes*
+Fast 500 Vokabeln für die 5. Klasse in 12 Lektionen, sortiert nach den *Themes*
 von **Camden Town** (Westermann, Ausgabe 2020 für Gymnasien). Drei Wege zu üben:
 
 * **Üben** — endlos, mit sofortiger Rückmeldung und Serienzähler. Drei Richtungen
@@ -162,14 +213,23 @@ eine vierstellige PIN. Danach werden Punkte, Bestwerte und Noten pro Kind
 gemerkt.
 
 > **Zur PIN:** Sie ist ein Riegel gegen versehentliches Verwechseln, **kein
-> echter Schutz**. Sie liegt unverschlüsselt im Browser. Für eine Spieleseite
-> im Kinderzimmer ist das genau richtig — für alles andere nicht.
+> echter Schutz**. Gespeichert wird nur ein Prüfwert, nicht die PIN selbst —
+> bei 10 000 möglichen PINs ließe sich aber auch der zurückrechnen. Für eine
+> Spieleseite im Kinderzimmer ist das genau richtig — für alles andere nicht.
 
-Alles wird **im Browser** gespeichert (`localStorage`), nicht auf dem Server.
-Das heißt: Auf dem Tablet und auf dem Laptop gibt es getrennte Profile und
-getrennte Punkte. Dafür gibt es auch nichts zu sichern, nichts zu warten und
-keine Daten, die das Haus verlassen. Unter „Für Eltern“ auf der Startseite
-lassen sich Profile löschen und PINs zurücksetzen.
+**Profile, Punkte, Bestenlisten und Lernstand gibt es auf allen Geräten im
+Haus.** Jedes Gerät speichert zuerst bei sich (`localStorage`) und gleicht
+sich im Hintergrund mit dem **Heimspeicher** auf dem Heimserver ab
+(`/netz/speicher`, siehe [netz/LIESMICH.md](netz/LIESMICH.md#heimspeicher)).
+So sieht das Tablet alle Kinder, die am Laptop angelegt wurden, und jedes Kind
+macht auf jedem Gerät da weiter, wo es aufgehört hat. Ist der Heimserver aus
+(oder läuft die Seite nur über `python3 -m http.server`), spielt jedes Gerät
+für sich weiter und gibt alles weiter, sobald er wieder da ist. Nur auf dem
+Gerät bleiben: wer gerade angemeldet ist, Einstellungen wie der Ton und die
+Karten von Gästen. Die Daten verlassen das Haus nie — sie liegen als
+Dateien beim Heimserver.
+Unter „Für Eltern“ auf der Startseite lassen sich Profile löschen und PINs
+zurücksetzen — **das gilt dann für alle Geräte**.
 
 ## Aufbau des Repos
 
@@ -180,17 +240,30 @@ web/                        ← das liefert der Webserver aus
 │   ├── basis.css           gemeinsames Aussehen
 │   ├── profil.js           Profile anlegen, PIN prüfen, anmelden
 │   ├── speicher.js         Punkte, Bestenlisten, Lernfortschritt, Lernbox, Stufen
+│   ├── heimspeicher.js     gleicht Profile und Punkte im Hintergrund mit dem Heimserver ab
 │   ├── katalog.js          alle Kacheln an einer Stelle
+│   ├── spielraum.js/.css   Mehrspieler im Heimnetz: Verbindung und Lobby für alle Spiele
 │   ├── schule.js           was alle Fächer teilen: Zufall, Noten, Lob
 │   └── schule.css          wie Lektionen, Aufgaben und Ergebnis aussehen
 ├── spiele/nikolaus/        level.js (die Level) + spiel.js (Ablauf) + seite.js (Seite)
 ├── spiele/nicecraft/       welt.js + lib/ (three.js, mitgeliefert)
-├── quiz/rettet-die-iss/    unverändert übernommen
+├── spiele/neon-waechter/   Tower Defence: karten.js + regeln.js (beide Welten, ohne Seite,
+│                           testbar) + quelle.js + zeichne.js (Neon) + zeichne-burg.js
+│                           + bilder-burg.js (Pixel-Kunst) + klang.js + seite.js + netz.js
+│                           + editor.js
+├── quiz/rettet-die-iss/    übernommen; die Bestenliste ist jetzt die gemeinsame
 ├── schule/mathe/           aufgaben.js (Kern) + aufgaben-klasse3/5.js + mathe.js
 ├── schule/englisch/        vokabeln.js (Kern) + vokabeln-klasse5.js + englisch.js
 └── konzentration/          formen.js (Figuren, SVG, Gitter) + kern.js (Übungen, Stufen)
                             + gedaechtnis/muster/geometrie/memory/aufmerksamkeit.js
                             + konzentration.js
+
+netz/                       der Heimserver im Haus (node, ohne Pakete)
+├── server.js, websocket.js HTTP + WebSocket, Bastelmodus mit --web
+├── heimspeicher.js         Profile, Punkte, Bestenlisten, Lernstand für alle Geräte
+├── raeume.js               der Spielraum: Räume, Plätze, Wiederkommen
+├── ruhmeshalle.js          die besten Teams pro Karte
+└── schiedsrichter/         pro Spiel ein Modul (nutzt dieselben Regeln wie der Browser)
 
 legacy/                     die alten Python-Spiele (nur Desktop)
 tests.sh                    alle Selbsttests (braucht nur node)
@@ -200,11 +273,15 @@ rauchtest.sh                jede Seite in echtem Chrome laden
 **Ein neues Spiel dazubauen?** Einen Ordner unter `web/spiele/` anlegen und in
 [`web/shared/katalog.js`](web/shared/katalog.js) einen Eintrag ergänzen — dann
 erscheint es als Kachel. Punkte speichern mit
-`speichereErgebnis('mein-spiel', punkte)`.
+`speichereErgebnis('mein-spiel', punkte)`. Soll es im Heimnetz mit mehreren
+Kindern laufen: [netz/LIESMICH.md](netz/LIESMICH.md#ein-weiteres-spiel-anschließen).
 
 **Eine neue Mathe-Aufgabe?** In `aufgaben-klasse3.js` oder `-klasse5.js` eine
 Funktion in die passende Liste schreiben, die `{frage, antwort, eingabe, hilfe}`
-zurückgibt. `./tests.sh` rechnet sie dann 500-mal nach.
+zurückgibt — bei schriftlichen Aufgaben dazu `rechenweg: wegMultiplikation(a, b)`
+(oder `wegAddition`, `wegSubtraktion`, `wegDivision` aus `aufgaben.js`).
+`./tests.sh` rechnet sie dann 500-mal nach und liest auch den Rechenweg Kästchen
+für Kästchen nach.
 
 **Eine neue Vokabel?** In [`vokabeln-klasse5.js`](web/schule/englisch/vokabeln-klasse5.js)
 `{ englisch: 'dog', deutsch: 'der Hund' }` in die passende Lektion schreiben.
@@ -227,8 +304,14 @@ würfelt sie dann 300-mal pro Stufe und prüft jede nach.
 ```
 
 `tests.sh` prüft unter anderem: Profile und PINs, Punktespeicherung, alle fünf
-Nikolaus-Level (inklusive Turmklettern bis zum Sieg), **500 gewürfelte Aufgaben
-pro Mathe-Lektion** samt Nachrechnen der eigenen Lösung, **alle Englisch-Vokabeln**
+Nikolaus-Level (inklusive Turmklettern bis zum Sieg), ganze Tower-Defence-Runden
+mit einem Bot auf jeder Karte beider Welten (gewinnt mit Türmen, verliert ohne), den
+Heimserver (WebSocket-Rahmen auch zerstückelt und kaputt, Räume und
+Wiederkommen mit gedrehter Uhr, Ruhmeshalle, zwei echte WebSocket-Kinder spielen
+eine Welle an), **500 gewürfelte Aufgaben
+pro Mathe-Lektion** samt Nachrechnen der eigenen Lösung, die **Rechenwege im
+Karoheft** (jede Zahl an der richtigen Stelle, jeder Übertrag, jede Minuszeile
+beim Dividieren), **alle Englisch-Vokabeln**
 auf Dubletten und darauf, dass jede ihre eigene Antwort akzeptiert, das Wandern
 der Wörter durch die fünf Lernbox-Fächer, den kompletten Ablauf von Übung und
 Test mit Notengebung, **300 gewürfelte Aufgaben pro Stufe und
@@ -263,8 +346,8 @@ python legacy/nikolaus_spiel.py
 | Wofür | Was |
 |---|---|
 | Die Plattform benutzen | Ein Browser. Sonst nichts. |
-| Lokal ausprobieren | Python 3 (für `python3 -m http.server`) |
-| Die Tests laufen lassen | `node` (ohne Pakete), für den Rauchtest zusätzlich Chrome |
+| Lokal ausprobieren | Python 3 (für `python3 -m http.server`) — oder node für den Bastelmodus mit Mehrspieler |
+| Die Tests laufen lassen | `node` ab Version 22 (ohne Pakete), für den Rauchtest zusätzlich Chrome |
 | Die alten Python-Spiele | Python 3 mit `pygame` und `ursina`, siehe `legacy/` |
 
 three.js (MIT-Lizenz) liegt in

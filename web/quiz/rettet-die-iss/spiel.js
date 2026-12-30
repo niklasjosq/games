@@ -713,21 +713,45 @@ function zeigeErgebnis() {
   zeigeBildschirm('ergebnis');
 }
 
-/* ---------- Bestenliste im Browser speichern ---------- */
-const BESTEN_SCHLUESSEL = 'weltraum-quiz-bestenliste';
+/* ---------- Bestenliste — für alle Geräte im Haus ----------
+   Gespeichert wird über shared/speicher.js wie bei allen Spielen; mit
+   Heimserver sehen dann alle Geräte dieselbe Liste. Die Namen werden
+   eingetippt und erscheinen auf ANDEREN Geräten — darum nur als Text
+   (textContent), nie als HTML. */
+const QUIZ_ID = 'rettet-die-iss';
+const ALTER_SCHLUESSEL = 'weltraum-quiz-bestenliste';   // so hieß die Liste früher (nur auf diesem Gerät)
 
 function ladeBestenliste() {
+  if (typeof holeBestenliste === 'function') {
+    uebernimmAlteBestenliste();
+    return holeBestenliste(QUIZ_ID);
+  }
   try {
-    return JSON.parse(localStorage.getItem(BESTEN_SCHLUESSEL)) || [];
+    return JSON.parse(localStorage.getItem(ALTER_SCHLUESSEL)) || [];
   } catch (e) { return []; }
 }
 
+/* Die alte Liste von diesem Gerät einmal in die gemeinsame übernehmen */
+function uebernimmAlteBestenliste() {
+  try {
+    const alt = JSON.parse(localStorage.getItem(ALTER_SCHLUESSEL) || 'null');
+    if (!Array.isArray(alt)) return;
+    localStorage.removeItem(ALTER_SCHLUESSEL);
+    for (const e of alt) merkeInBestenliste(QUIZ_ID, String(e.name || 'Gast').slice(0, 12), Number(e.punkte) || 0, '🚀', e.stufe);
+  } catch (e) { /* egal */ }
+}
+
 function merkeBestenliste() {
+  if (typeof merkeInBestenliste === 'function') {
+    uebernimmAlteBestenliste();
+    for (const s of SPIEL.spieler) merkeInBestenliste(QUIZ_ID, String(s.name).slice(0, 12), s.punkte, '🚀', SPIEL.stufe);
+    return;
+  }
   try {
     const liste = ladeBestenliste();
     for (const s of SPIEL.spieler) liste.push({ name: s.name, punkte: s.punkte, stufe: SPIEL.stufe });
     liste.sort((a, b) => b.punkte - a.punkte);
-    localStorage.setItem(BESTEN_SCHLUESSEL, JSON.stringify(liste.slice(0, 5)));
+    localStorage.setItem(ALTER_SCHLUESSEL, JSON.stringify(liste.slice(0, 5)));
   } catch (e) { /* Speichern verboten? Egal, das Spiel läuft trotzdem. */ }
 }
 
@@ -742,10 +766,21 @@ function zeichneBestenliste() {
   const medaillen = ['🥇', '🥈', '🥉', '4.', '5.'];
   liste.forEach(function (e, i) {
     const li = document.createElement('li');
-    li.innerHTML = '<span>' + medaillen[i] + ' ' + e.name + '</span><span><b>' + e.punkte + '</b> (' + e.stufe + ')</span>';
+    const wer = document.createElement('span');
+    wer.textContent = medaillen[i] + ' ' + e.name;
+    const wieviel = document.createElement('span');
+    const punkte = document.createElement('b');
+    punkte.textContent = e.punkte;
+    wieviel.appendChild(punkte);
+    wieviel.appendChild(document.createTextNode(' (' + (e.zusatz || e.stufe || '') + ')'));
+    li.appendChild(wer);
+    li.appendChild(wieviel);
     ol.appendChild(li);
   });
 }
+
+/* Neues vom Heimserver (Runden von anderen Geräten): Bestenliste neu malen */
+if (typeof beiHeimspeicher === 'function') beiHeimspeicher(zeichneBestenliste);
 
 /* ============================================================
    TASTATUR

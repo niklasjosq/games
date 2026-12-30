@@ -210,7 +210,7 @@ function zeichneEltern() {
     weg.textContent = 'Profil löschen';
     weg.onclick = function () {
       const sicher = confirm('Profil "' + profil.name +
-        '" wirklich löschen? Alle Punkte und Lernfortschritte gehen dabei verloren.');
+        '" wirklich löschen — auf allen Geräten im Haus? Alle Punkte und Lernfortschritte gehen dabei verloren.');
       if (!sicher) return;
       loescheProfil(profil.id);
       zeichneEltern();
@@ -243,7 +243,8 @@ function zeigeHauptmenue() {
   zeichneTabs();
   zeichneKacheln();
   $('menueFuss').textContent =
-    'Alles läuft auf diesem Gerät — es gibt keinen Server und kein Internet wird gebraucht.';
+    'Profile, Punkte und Noten liegen auf dem Heimserver im Haus — so sind sie auf jedem Gerät da. ' +
+    'Kein Internet nötig, und ist der Heimserver mal aus, merkt sich das Gerät alles und gibt es später weiter.';
   zeigeBildschirm('hauptmenue');
 }
 
@@ -274,12 +275,27 @@ function zeichneKacheln() {
     kachel.innerHTML =
       '<span class="kachelsymbol">' + eintrag.symbol + '</span>' +
       '<span class="kacheltitel">' + eintrag.titel + '</span>' +
-      (eintrag.alter ? '<span class="kachelalter">🎂 ' + eintrag.alter + '</span>' : '') +
+      (eintrag.alter || eintrag.mehrspieler ? '<span class="kachelmarken">' +
+        (eintrag.alter ? '<span class="kachelalter">🎂 ' + eintrag.alter + '</span>' : '') +
+        (eintrag.mehrspieler ? '<span class="kachelalter mehr">👥 ' + eintrag.mehrspieler + ' · Heimnetz</span>' : '') +
+        '</span>' : '') +
       '<span class="kacheltext">' + eintrag.beschreibung + '</span>' +
       '<span class="kachelinfo">' + kachelInfo(eintrag) + '</span>' +
       '<span class="kachelstart">Losspielen →</span>';
     kasten.appendChild(kachel);
   }
+}
+
+/* Kommt vom Heimserver Neues (ein Kind von einem anderen Tablet, neue
+   Punkte), malen wir den Bildschirm neu, der gerade offen ist */
+if (typeof beiHeimspeicher === 'function') {
+  beiHeimspeicher(function () {
+    const offen = document.querySelector('.bildschirm.aktiv');
+    if (!offen) return;
+    if (offen.id === 'profilwahl') zeichneProfilwahl();
+    else if (offen.id === 'hauptmenue') zeigeHauptmenue();
+    else if (offen.id === 'eltern') zeichneEltern();
+  });
 }
 
 /* ============================================================

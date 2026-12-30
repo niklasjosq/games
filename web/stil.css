@@ -190,6 +190,12 @@
   font-size: 14px;
   font-weight: 700;
 }
+.kachelmarken { display: flex; gap: 6px; flex-wrap: wrap; }
+.kachelalter.mehr {
+  background: rgba(58, 160, 255, .14);
+  border-color: rgba(58, 160, 255, .55);
+  color: #cfe6ff;
+}
 .kachelinfo {
   font-size: 15px;
   color: var(--gelb);

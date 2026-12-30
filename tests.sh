@@ -29,8 +29,21 @@ lauf() {
 }
 
 lauf "Geteilte Bausteine (Profile, Punkte, Speicher)" web/shared/test/test-speicher.js
+lauf "Profile und Punkte auf allen Geräten (Abgleich)" web/shared/test/test-heimspeicher.js
 lauf "Startseite: Profile, PIN, Reiter und Kacheln"   web/test/test-shell.js
 lauf "Nikolaus vs. Mutanten-Minions"                  web/spiele/nikolaus/test/test-spiel.js
+lauf "Tower Defence: Welten, Karten und Wege"          web/spiele/neon-waechter/test/test-karten.js
+lauf "Tower Defence: Regeln und ganze Runden"          web/spiele/neon-waechter/test/test-regeln.js
+lauf "Tower Defence: Allein spielen und Zwischenbilder" web/spiele/neon-waechter/test/test-quelle.js
+lauf "Tower Defence: Karten-Werkstatt"                 web/spiele/neon-waechter/test/test-editor.js
+lauf "Tower Defence: Pegel merken"                     web/spiele/neon-waechter/test/test-koennen.js
+lauf "Spielraum im Browser: Verbinden, Wachhund"       web/shared/test/test-spielraum.js
+lauf "Heimserver: WebSocket-Leitung"                   netz/test/test-websocket.js
+lauf "Heimserver: Räume, Plätze, Wiederkommen"         netz/test/test-raeume.js
+lauf "Heimserver: Ruhmeshalle"                       netz/test/test-ruhmeshalle.js
+lauf "Heimserver: Heimspeicher (Profile, Punkte)"      netz/test/test-heimspeicher.js
+lauf "Heimserver: Schiedsrichter und Tempo"            netz/test/test-schiedsrichter.js
+lauf "Heimserver: zwei Kinder spielen (echt)"          netz/test/test-ende-zu-ende.js
 lauf "Mathe: Aufgaben nachrechnen"                    web/schule/mathe/test/test-aufgaben.js
 lauf "Mathe: Üben und Test durchspielen"              web/schule/mathe/test/test-ablauf.js
 lauf "Englisch: Vokabeln und Lernbox prüfen"          web/schule/englisch/test/test-vokabeln.js

@@ -707,6 +707,11 @@ function antwortAbschicken() {
    LOSLEGEN
    ============================================================ */
 
+/* Neues vom Heimserver (Noten und Lernbox von einem anderen Gerät): Übersicht neu malen, wenn sie offen ist */
+if (typeof beiHeimspeicher === 'function') {
+  beiHeimspeicher(function () { if ($('uebersicht').classList.contains('aktiv')) zeichneUebersicht(); });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   const hash = location.hash.replace('#', '');
   if (ENGLISCH[hash]) offeneKlasse = hash;

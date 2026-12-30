@@ -77,12 +77,15 @@
     <h1 class="titel">🔧 Für Eltern</h1>
 
     <div class="karte">
-      <h2>Profile auf diesem Gerät</h2>
+      <h2>Profile im ganzen Haus</h2>
       <div id="elternListe" class="elternliste"></div>
       <p class="hinweistext">
-        Die PIN ist nur ein Riegel gegen versehentliches Verwechseln — sie liegt
-        unverschlüsselt im Browser und ist kein echter Schutz. Alle Punkte und
-        Lernfortschritte liegen ebenfalls nur in diesem Browser; es gibt keinen Server.
+        Profile, Punkte, Bestenlisten und Lernfortschritte liegen auf dem Heimserver im Haus
+        (nicht im Internet) und sind so auf jedem Gerät da. Jedes Gerät merkt sich alles auch
+        selbst und gibt es weiter, sobald der Heimserver wieder erreichbar ist.
+        <b>Löschen und PIN ändern gilt deshalb für alle Geräte.</b>
+        Die PIN ist nur ein Riegel gegen versehentliches Verwechseln und kein echter Schutz —
+        gespeichert wird nur ein Prüfwert, nicht die PIN selbst.
       </p>
       <button id="elternZurueck" class="klein">Zurück</button>
     </div>
@@ -113,6 +116,7 @@
 
 <script src="shared/speicher.js"></script>
 <script src="shared/profil.js"></script>
+<script src="shared/heimspeicher.js"></script>
 <script src="shared/katalog.js"></script>
 <script src="shell.js"></script>
 </body>

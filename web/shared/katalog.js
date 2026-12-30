@@ -33,6 +33,17 @@ const KATALOG = [
     pfad: 'spiele/nicecraft/index.html',
     punkte: 'keine'
   },
+  {
+    id: 'neon-waechter',      // heißt intern weiter so — sonst wären Bestwerte und Ruhmeshalle weg
+    kategorie: 'spiele',
+    symbol: '🛡️',
+    titel: 'Tower Defence',
+    beschreibung: 'Baue Türme an den Weg und halte alle auf, bevor sie ans Ziel kommen — in zwei Welten: 💠 Neon-Wächter (Glitchies in der Neon-Stadt) oder 🏰 Burg-Wächter (Rabauken wollen den Kronschatz). Allein oder mit bis zu 4 Kindern an verschiedenen Geräten. Je 11 Türme und 10 Wesen, 31 Karten von leicht bis meister (15 Wellen!), nichts Gruseliges.',
+    pfad: 'spiele/neon-waechter/index.html',
+    punkte: 'spiel',
+    alter: '8–12 Jahre',
+    mehrspieler: '1–4'       // im Heimnetz an mehreren Geräten zusammen
+  },
 
   /* ---------------- QUIZ ---------------- */
   {
@@ -51,7 +62,7 @@ const KATALOG = [
     kategorie: 'schule',
     symbol: '🔢',
     titel: 'Mathe — 3. Klasse',
-    beschreibung: 'Für 8-Jährige: Plus und Minus bis 1000, das kleine Einmaleins, Teilen mit Rest, Sachaufgaben, Geld, Zeit und Längen.',
+    beschreibung: 'Für 8-Jährige: Plus und Minus bis 1000 im Kopf und schriftlich, das kleine Einmaleins, Teilen mit Rest, Sachaufgaben, Geld, Zeit, Längen und Gewichte.',
     pfad: 'schule/mathe/index.html#klasse3',
     punkte: 'schule',
     fach: 'mathe',
@@ -62,7 +73,7 @@ const KATALOG = [
     kategorie: 'schule',
     symbol: '📐',
     titel: 'Mathe — 5. Klasse',
-    beschreibung: 'Für 10-Jährige: große Zahlen, schriftliches Rechnen, Brüche, Dezimalzahlen, Einheiten umrechnen und Geometrie.',
+    beschreibung: 'Für 10-Jährige: große Zahlen, schriftlich multiplizieren und dividieren mit Rechenweg, Klammern und Rechenregeln, Brüche, Dezimalzahlen, Einheiten und Geometrie.',
     pfad: 'schule/mathe/index.html#klasse5',
     punkte: 'schule',
     fach: 'mathe',
@@ -73,7 +84,7 @@ const KATALOG = [
     kategorie: 'schule',
     symbol: '🇬🇧',
     titel: 'Englisch — 5. Klasse',
-    beschreibung: 'Für 10-Jährige: über 400 Vokabeln zu den Themes von Camden Town — üben, Vokabeltest schreiben und mit der Lernbox wiederholen.',
+    beschreibung: 'Für 10-Jährige: fast 500 Vokabeln zu den Themes von Camden Town — üben, Vokabeltest schreiben und mit der Lernbox wiederholen.',
     pfad: 'schule/englisch/index.html#klasse5',
     punkte: 'schule',
     fach: 'englisch',

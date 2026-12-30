@@ -247,7 +247,18 @@ console.log('\n=== TEST: Reiter und Kacheln ===');
   pruefe(w.el.tableiste.children[0].className.indexOf('aktiv') !== -1,
          'Spiele ist zuerst offen');
 
-  gleich(w.el.kacheln.children.length, 2, 'im Reiter Spiele stehen 2 Kacheln');
+  gleich(w.el.kacheln.children.length, 3, 'im Reiter Spiele stehen 3 Kacheln');
+  pruefe(w.el.kacheln.children[2].innerHTML.indexOf('Tower Defence') !== -1, 'Tower Defence ist dabei');
+  pruefe(w.el.kacheln.children[2].innerHTML.indexOf('Neon-Wächter') !== -1 && w.el.kacheln.children[2].innerHTML.indexOf('Burg-Wächter') !== -1,
+         'die Kachel nennt beide Welten (Neon-Wächter und Burg-Wächter)');
+  pruefe(w.el.kacheln.children[2].href.indexOf('spiele/neon-waechter') !== -1,
+         'die Tower-Defence-Kachel verlinkt aufs Spiel');
+  pruefe(w.el.kacheln.children[2].innerHTML.indexOf('8–12 Jahre') !== -1,
+         'die Tower-Defence-Kachel zeigt das Alter');
+  pruefe(w.el.kacheln.children[2].innerHTML.indexOf('👥 1–4 · Heimnetz') !== -1,
+         'und dass bis zu 4 Kinder im Heimnetz zusammen spielen können');
+  pruefe(w.el.kacheln.children[0].innerHTML.indexOf('Heimnetz') === -1,
+         'beim Nikolaus steht nichts von Heimnetz');
   pruefe(w.el.kacheln.children[0].innerHTML.indexOf('Nikolaus') !== -1, 'Nikolaus ist dabei');
   pruefe(w.el.kacheln.children[0].href.indexOf('spiele/nikolaus') !== -1,
          'die Kachel verlinkt aufs Spiel');
@@ -371,7 +382,7 @@ console.log('\n=== TEST: Ohne Profil (Gast) ===');
   pruefe(w.el.werZusatz.textContent.indexOf('nicht gespeichert') !== -1,
          'es wird erklärt, dass nichts gespeichert wird');
   gleich(w.el.knopfWechseln.textContent, 'Anmelden', 'der Knopf heißt jetzt "Anmelden"');
-  gleich(w.el.kacheln.children.length, 2, 'die Spiele sind trotzdem alle da');
+  gleich(w.el.kacheln.children.length, 3, 'die Spiele sind trotzdem alle da');
 }
 
 /* ============================================================

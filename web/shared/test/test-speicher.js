@@ -82,6 +82,19 @@ console.log('\n=== TEST: Profile und PIN ===');
   pruefe(lauf(`setzePin("${max.profil.id}", "0000")`) === true, 'PIN von Max wird geändert');
   pruefe(lauf(`meldeAn("${max.profil.id}", "0000")`) === true, 'Anmelden mit neuer PIN geht');
   pruefe(lauf(`setzePin("${max.profil.id}", "12")`) === false, 'ungültige neue PIN wird abgelehnt');
+
+  // Die PIN steht nicht im Klartext da (die Profile gehen ja an alle Geräte im Haus)
+  const gespeichert = lauf(`JSON.stringify(ladeProfile())`);
+  pruefe(gespeichert.indexOf('"pin"') === -1 && gespeichert.indexOf('1234') === -1, 'gespeichert wird nicht die PIN selbst …');
+  gleich(lauf(`ladeProfile()[0].pinHash === pinPruefwert('1234')`), true, '… sondern nur ihr Prüfwert');
+  gleich(lauf(`pinPruefwert('1234') === pinPruefwert('1234') && pinPruefwert('1234') !== pinPruefwert('1235')`), true,
+         'gleiche PIN, gleicher Prüfwert — auf jedem Gerät (so erkennt der Abgleich dasselbe Kind)');
+
+  // Ein altes Profil mit PIN im Klartext wird beim Laden umgewandelt
+  lauf(`schreibeSpeicher('profile', [{ id: 'kalt1', name: 'Alt', avatar: '🐸', pin: '4242', erstellt: '2026-01-01' }])`);
+  pruefe(lauf(`meldeAn('kalt1', '4242')`) === true, 'ein altes Profil mit PIN im Klartext kann sich weiter anmelden');
+  gleich(lauf(`[ladeProfile()[0].pin, ladeProfile()[0].pinHash === pinPruefwert('4242')]`), [undefined, true],
+         'und hat danach nur noch den Prüfwert');
 }
 
 /* ============================================================

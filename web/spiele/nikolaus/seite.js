@@ -194,6 +194,11 @@ function seitenSchleife(jetzt) {
    LOSLEGEN
    ============================================================ */
 
+/* Neues vom Heimserver (Punkte von anderen Geräten): Startseite neu malen, wenn sie offen ist */
+if (typeof beiHeimspeicher === 'function') {
+  beiHeimspeicher(function () { if ($('start').classList.contains('aktiv')) zeichneLandingPage(); });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   leinwand = $('leinwand');
   stift = leinwand.getContext('2d');

@@ -1,0 +1,453 @@
+/* ============================================================
+   NEON-WÄCHTER — Aussehen der Seite rund um die Leinwand.
+   Das Grundgerüst steht in shared/basis.css.
+   ============================================================ */
+
+.neontitel {
+  color: #ffffff;
+  text-shadow: 0 0 10px #3af0ff, 0 0 26px #ff3df2;
+}
+
+/* ---------------- Landing-Page ---------------- */
+
+.startspalten {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .startspalten { grid-template-columns: 1fr; }
+}
+.startspalten .karte { max-width: none; }
+
+.fliesstext { line-height: 1.6; opacity: .9; }
+.fliesstext.mitte { text-align: center; }
+.fliesstext b { color: #ff9cf7; }
+
+.grosszahl {
+  font-size: 34px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--gelb);
+  margin: 6px 0;
+}
+
+/* Kartenwahl: je Karte eine kleine Vorschau */
+.kartenwahl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+/* Überschrift je Schwierigkeit — geht über die ganze Breite */
+.stufentitel { grid-column: 1 / -1; margin: 8px 0 -4px; font-size: 17px; opacity: .9; }
+.kartenknopf {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  padding: 10px;
+  border-radius: 16px;
+  border: 2px solid var(--rand);
+  background: rgba(0, 0, 0, .25);
+  text-align: left;
+  transition: border-color .15s, transform .1s;
+}
+.kartenknopf:hover { transform: translateY(-2px); }
+.kartenknopf.gewaehlt { border-color: #ff3df2; box-shadow: 0 0 16px rgba(255, 61, 242, .45); }
+.kartenknopf canvas { width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; }
+.kartenknopf b { font-size: 17px; }
+.kartenknopf small { font-size: 14px; opacity: .75; line-height: 1.35; }
+.kartenzeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; opacity: .9; }
+
+/* Schwierigkeit als kleine bunte Marke */
+.stufenmarke {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: #0b1020;
+}
+.stufenmarke.leicht { background: #2fd07a; }
+.stufenmarke.mittel { background: #ffe14d; }
+.stufenmarke.schwer { background: #ff9a2e; }
+.stufenmarke.profi  { background: #ff4d6d; color: #ffffff; }
+.stufenmarke.meister { background: linear-gradient(90deg, #9b6bff, #ff3df2); color: #ffffff; }
+
+.turmliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.turmliste .turmkarte {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.turmliste b { display: block; font-size: 16px; }
+.turmwerte { display: block; margin-top: 4px; color: #ffe9a8; font-size: 13px; }
+.wirkzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 13px; }
+.wirkzeile > span:first-child { font-weight: 700; }
+.wirkzeile.gut > span:first-child { color: #7dffb0; }
+.wirkzeile.schwach > span:first-child { color: #ffb36b; }
+.wirkzeile.nicht > span:first-child { color: #ff8fa3; }
+.glitchiemarke { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.glitchiemarke canvas { width: 24px; height: 24px; }
+
+/* Glitchie-Lexikon: Bild links, Text rechts */
+.glitchielexikon { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.glitchiekarte {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.glitchiekarte canvas { width: 56px; height: 56px; flex: none; border-radius: 10px; background: rgba(6, 10, 28, .6); }
+.glitchiekarte b { display: block; font-size: 16px; }
+.glitchiekarte small { display: block; margin-top: 3px; opacity: .8; }
+
+/* Übersicht: wer gegen wen */
+.wirkungskasten { margin-top: 14px; }
+.wirkungskasten summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 6px 0; }
+.tabellenrahmen { overflow-x: auto; }
+.wirkungstabelle { border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.wirkungstabelle th, .wirkungstabelle td { padding: 3px 4px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.wirkungstabelle tr > th:first-child { text-align: left; white-space: nowrap; padding-right: 8px; }
+.wirkungstabelle th canvas { display: block; width: 30px; height: 30px; margin: 0 auto; }
+.wirkungstabelle th small { display: block; font-size: 10px; font-weight: 400; opacity: .8; }
+.wirkungstabelle td { font-size: 16px; min-width: 34px; }
+.wirkung-gut { background: rgba(47, 208, 122, .2); }
+.wirkung-schwach { background: rgba(255, 154, 46, .15); }
+.wirkung-nicht { background: rgba(255, 77, 109, .2); color: #ff8fa3; font-weight: 800; }
+.wirkung-normal, .wirkung-keine { opacity: .55; }
+.wirkung-licht { background: rgba(255, 243, 160, .12); }
+
+/* ---------------- Spielbildschirm ---------------- */
+
+.hud {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  max-width: 960px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--karte);
+  border: 2px solid var(--rand);
+  font-size: 18px;
+}
+.hud b { color: var(--gelb); font-size: 21px; }
+.hudknoepfe { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* 🔥 Glitch-Pegel: bei 0 ruhig, darüber glüht er */
+.hudpegel { opacity: .55; padding: 2px 10px; border-radius: 999px; transition: opacity .3s, box-shadow .3s; }
+.hudpegel.heiss {
+  opacity: 1;
+  background: rgba(255, 122, 61, .18);
+  box-shadow: 0 0 14px rgba(255, 122, 61, .55);
+  animation: gluehen 1s ease-in-out infinite alternate;
+}
+.hudpegel.heiss b { color: #ffb36b; }
+@keyframes gluehen { from { box-shadow: 0 0 8px rgba(255, 122, 61, .4); } to { box-shadow: 0 0 18px rgba(255, 122, 61, .75); } }
+@media (prefers-reduced-motion: reduce) { .hudpegel.heiss { animation: none; } }
+
+.pegelmarke {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(255, 122, 61, .2);
+  color: #ffb36b;
+}
+.pegelzeile { text-align: center; font-size: 17px; font-weight: 700; color: #ffb36b; margin: 4px 0 0; }
+.pegelzeile:empty { display: none; }
+.hud button.klein { padding: 8px 12px; min-width: 46px; }
+button.los {
+  background: linear-gradient(180deg, var(--gruen), #17a259);
+  border-color: #0e7a41;
+  font-weight: 700;
+}
+button.los:hover { background: linear-gradient(180deg, #4fe592, #1db866); }
+button.los:disabled { opacity: .6; cursor: default; }
+
+#leinwand {
+  width: 100%;
+  max-width: 960px;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  border: 3px solid rgba(255, 61, 242, .45);
+  background: #060a1c;
+  box-shadow: 0 0 30px rgba(255, 61, 242, .25), 0 12px 40px rgba(0, 0, 0, .5);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.spielhinweis {
+  min-height: 24px;
+  font-size: 16px;
+  text-align: center;
+  opacity: .85;
+}
+.spielhinweis.fehler { color: #ffb3c1; opacity: 1; font-weight: 700; }
+.spielhinweis.gut { color: var(--gruen); opacity: 1; font-weight: 700; }
+
+/* ---------------- Karten-Werkstatt ---------------- */
+.werkstattknopf { margin-top: 12px; }
+.bauleiste.werkzeugleiste { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.werkzeugleiste .bauknopf { min-height: 70px; }
+#editorLeinwand {
+  width: 100%;
+  max-width: 960px;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  border: 3px dashed rgba(255, 61, 242, .55);
+  background: #060a1c;
+  touch-action: none;
+  cursor: crosshair;
+}
+.werkstattknoepfe { width: 100%; max-width: 960px; }
+.werkstattknoepfe input { flex: 2 1 220px; width: auto; text-align: left; }
+.werkstattknoepfe .gross { flex: 1 1 200px; margin-top: 0; }
+.kartenknopf .knopfreihe { margin-top: 4px; }
+
+/* Die Bauleiste: elf Knöpfe in zwei Reihen (6 + 5) — auf schmalen
+   Bildschirmen drei Reihen mit je vier, damit man sie gut trifft */
+.bauleiste {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 960px;
+}
+@media (max-width: 760px) {
+  .bauleiste { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.bauknopf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  min-height: 78px;
+  border-radius: 16px;
+  border: 3px solid var(--rand);
+  background: rgba(13, 20, 51, .85);
+  transition: transform .08s, border-color .15s;
+}
+.bauknopf:hover { transform: translateY(-2px); }
+.bauknopf .symbol { font-size: 28px; }
+.bauknopf .name { font-size: 13px; font-weight: 700; line-height: 1.15; text-align: center; }
+.bauknopf .preis { font-size: 15px; color: var(--gelb); }
+.bauknopf.gewaehlt { border-color: #ffffff; box-shadow: 0 0 18px rgba(58, 240, 255, .55); }
+.bauknopf.zuteuer { opacity: .45; }
+.bauknopf kbd { font-size: 12px; min-width: 22px; padding: 1px 5px; }
+
+.turminfo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  max-width: 960px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--karte);
+  border: 2px solid var(--rand);
+}
+.turminfotexte { display: flex; flex-direction: column; margin-right: auto; }
+.turminfotexte > span { font-size: 17px; }
+.turminfotexte small { font-size: 13px; opacity: .85; margin-top: 2px; }
+
+/* Team (nur im Heimnetz) */
+.teamleiste {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  max-width: 960px;
+}
+.teamkind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(13, 20, 51, .85);
+  border: 3px solid var(--rand);
+  font-size: 16px;
+}
+.teamkind.weg { opacity: .45; }
+.teamkind .tier { font-size: 24px; }
+.teamkind button.klein { padding: 4px 10px; font-size: 14px; }
+
+.signalleiste { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.signalleiste button.klein { font-size: 22px; padding: 6px 14px; }
+
+/* ---------------- Endbildschirm ---------------- */
+
+.titel.gruen { color: var(--gruen); text-shadow: 0 0 22px rgba(47, 208, 122, .7); }
+.titel.lila  { color: #ff9cf7; text-shadow: 0 0 22px rgba(255, 61, 242, .6); }
+.sterne { font-size: 46px; text-align: center; letter-spacing: 6px; }
+.ruhm { text-align: center; font-size: 20px; font-weight: 800; color: var(--gelb); min-height: 0; }
+.ruhm:empty { display: none; }
+.endeteam { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; font-size: 18px; }
+
+/* ---------------- Pause-Fenster ---------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 6, 26, .85);
+}
+.overlay.offen { display: flex; }
+.overlay .karte { text-align: center; }
+.overlay .klein { margin-top: 12px; }
+
+@media (max-width: 560px) {
+  .hud { gap: 10px; font-size: 16px; }
+  .bauknopf .name { font-size: 12px; }
+}
+
+/* ============================================================
+   WELT WÄHLEN
+   ============================================================ */
+.weltkarten {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+  width: 100%;
+  max-width: 900px;
+}
+.weltkarte {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 22px;
+  text-align: left;
+  border: 3px solid var(--rand);
+  transition: transform .12s, box-shadow .15s;
+}
+.weltkarte:hover { transform: translateY(-4px); }
+.weltkarte canvas { width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; image-rendering: pixelated; }
+.weltkarte > b { font-size: 26px; }
+.weltkarte span { font-size: 16px; line-height: 1.45; opacity: .92; }
+.weltkarte span b { color: #ffd23f; }
+.weltkarte small { font-size: 14px; opacity: .8; }
+.weltkarte.neon {
+  background: linear-gradient(160deg, rgba(40, 20, 90, .9), rgba(8, 12, 40, .95));
+  border-color: rgba(255, 61, 242, .6);
+  box-shadow: 0 0 26px rgba(255, 61, 242, .25);
+}
+.weltkarte.neon > b { color: #fff; text-shadow: 0 0 10px #3af0ff, 0 0 22px #ff3df2; }
+.weltkarte.burg {
+  background: linear-gradient(160deg, #6a4a26, #3a2614);
+  border-color: #c89a50;
+  box-shadow: 0 0 0 3px #2a1a0c inset, 0 10px 30px rgba(0, 0, 0, .45);
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+}
+.weltkarte.burg > b { color: #ffe9a8; text-shadow: 2px 2px 0 #2a1a0c; }
+.weltkarte.gewaehlt { outline: 3px solid #ffffff; outline-offset: 3px; }
+.startleiste { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 10px; flex-wrap: wrap; }
+.weltschalter { margin-bottom: 6px; }
+.weltschalter button.gewaehlt { border-color: #ffffff; background: rgba(255, 255, 255, .22); }
+
+/* ============================================================
+   BURG-WÄCHTER — Holz, Pergament und Gold statt Neon.
+   Alles hängt an body[data-welt="burg"] (seite.js setzt das).
+   ============================================================ */
+body[data-welt="burg"] {
+  --karte: rgba(58, 38, 20, 0.92);
+  --rand: #a8834a;
+  --text: #fbf2dc;
+  --text-leise: #f2d49a;
+  background: radial-gradient(ellipse at 50% -10%, #4a6a2e 0%, #2a3a1a 45%, #15200e 100%);
+  background-attachment: fixed;
+}
+body[data-welt="burg"] #sterne { display: none; }
+body[data-welt="burg"] .titel,
+body[data-welt="burg"] h2,
+body[data-welt="burg"] .weltkarte,
+body[data-welt="burg"] .kartenknopf b,
+body[data-welt="burg"] .turmliste b,
+body[data-welt="burg"] .glitchiekarte b {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+}
+body[data-welt="burg"] .titel { color: #ffe9a8; text-shadow: 3px 3px 0 #2a1a0c, 0 0 18px rgba(0, 0, 0, .5); letter-spacing: .5px; }
+body[data-welt="burg"] .titel.gruen { color: #c4ff7a; }
+body[data-welt="burg"] .titel.lila { color: #ffc27a; }
+body[data-welt="burg"] .welttitel { text-shadow: 3px 3px 0 #2a1a0c; }
+body[data-welt="burg"] .karte {
+  border: 3px solid #a8834a;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px #2a1a0c, inset 0 0 0 2px rgba(255, 220, 150, .12), 0 12px 30px rgba(0, 0, 0, .5);
+  background-image: linear-gradient(180deg, rgba(255, 220, 150, .05), rgba(0, 0, 0, .1));
+}
+body[data-welt="burg"] .fliesstext b { color: #ffd23f; }
+body[data-welt="burg"] .kartenknopf,
+body[data-welt="burg"] .turmliste .turmkarte,
+body[data-welt="burg"] .glitchiekarte {
+  border-radius: 8px;
+  background: rgba(20, 12, 4, .35);
+}
+body[data-welt="burg"] .kartenknopf { border-color: #7a5a30; }
+body[data-welt="burg"] .kartenknopf canvas { image-rendering: pixelated; border-radius: 4px; }
+body[data-welt="burg"] .kartenknopf.gewaehlt { border-color: #ffd23f; box-shadow: 0 0 0 2px #2a1a0c, 0 0 16px rgba(255, 210, 63, .45); }
+body[data-welt="burg"] .glitchiekarte canvas,
+body[data-welt="burg"] .wirkungstabelle th canvas,
+body[data-welt="burg"] .glitchiemarke canvas { background: rgba(90, 140, 50, .45); image-rendering: pixelated; border-radius: 4px; }
+body[data-welt="burg"] .turmwerte { color: #ffe27a; }
+body[data-welt="burg"] button.klein { border-radius: 8px; background: rgba(255, 220, 150, .1); }
+body[data-welt="burg"] button.gross { border-radius: 10px; }
+body[data-welt="burg"] button.gross:not(.blau) {
+  background: linear-gradient(180deg, #d89a3a, #a8661e);
+  box-shadow: 0 6px 0 #6a3e10, 0 8px 24px rgba(216, 154, 58, .3);
+}
+body[data-welt="burg"] button.gross:not(.blau):active { box-shadow: 0 2px 0 #6a3e10; }
+body[data-welt="burg"] button.gross.blau {
+  background: linear-gradient(180deg, #4a8a3a, #2e6a26);
+  box-shadow: 0 6px 0 #1e4a18, 0 8px 24px rgba(74, 138, 58, .3);
+}
+body[data-welt="burg"] .hud,
+body[data-welt="burg"] .turminfo {
+  border-radius: 8px;
+  border: 3px solid #a8834a;
+  box-shadow: 0 0 0 3px #2a1a0c;
+  background: linear-gradient(180deg, #6a4a26, #4a321a);
+}
+body[data-welt="burg"] .hud b { color: #ffe27a; }
+body[data-welt="burg"] .bauknopf {
+  border-radius: 8px;
+  border-color: #7a5a30;
+  background: linear-gradient(180deg, #5a3e20, #3e2a14);
+  box-shadow: 0 0 0 2px #2a1a0c;
+}
+body[data-welt="burg"] .bauknopf .name { font-family: Georgia, "Palatino Linotype", serif; }
+body[data-welt="burg"] .bauknopf.gewaehlt { border-color: #ffd23f; box-shadow: 0 0 0 2px #2a1a0c, 0 0 18px rgba(255, 210, 63, .55); }
+body[data-welt="burg"] #leinwand,
+body[data-welt="burg"] #editorLeinwand {
+  border-radius: 6px;
+  border: 8px solid #6a4a26;
+  box-shadow: 0 0 0 3px #2a1a0c, inset 0 0 0 2px #2a1a0c, 0 14px 40px rgba(0, 0, 0, .55);
+  background: #3b6e24;
+  image-rendering: pixelated;
+}
+body[data-welt="burg"] #editorLeinwand { border-style: dashed; }
+body[data-welt="burg"] .stufenmarke { border-radius: 4px; }
+body[data-welt="burg"] .teamkind { border-radius: 8px; background: rgba(58, 38, 20, .92); }
+body[data-welt="burg"] .hudpegel.heiss { background: rgba(255, 154, 58, .22); }
+body[data-welt="burg"] .wirkung-gut { background: rgba(120, 200, 70, .22); }

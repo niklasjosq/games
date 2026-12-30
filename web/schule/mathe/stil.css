@@ -37,3 +37,79 @@
 
 .zwischenwort { font-size: 20px; opacity: .8; }
 .einheit { font-size: 24px; font-weight: 700; color: var(--gelb); }
+
+/* ---------------- Rechenweg wie im Karoheft ---------------- */
+
+.rechenweg {
+  --kaestchen: 30px;
+  --linie: #cfdaea;
+  --tinte: #1d2a4a;
+  margin-top: 12px;
+  padding: 14px 16px 10px;
+  border-radius: 14px;
+  background: #fdfcf6;                    /* Heftpapier */
+  color: var(--tinte);
+  text-align: left;
+  overflow-x: auto;
+}
+.rechenwegkopf { font-size: 15px; font-weight: 700; margin: 0 0 8px; opacity: .8; }
+
+.karo {
+  display: inline-grid;
+  border-top: 1px solid var(--linie);
+  border-left: 1px solid var(--linie);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+.karo .k {
+  box-sizing: border-box;
+  width: var(--kaestchen);
+  height: var(--kaestchen);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--linie);
+  border-bottom: 1px solid var(--linie);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* Überträge: klein, in einer flachen Zeile über dem Strich */
+.karo .k.klein {
+  height: calc(var(--kaestchen) * .6);
+  font-size: 13px;
+  color: #c2410c;
+  align-items: flex-end;
+  padding-bottom: 1px;
+}
+.karo .k.strich { border-bottom: 3px solid var(--tinte); }
+
+.rechenweg .schritte {
+  margin: 12px 0 2px;
+  padding-left: 22px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  list-style: decimal;
+}
+/* auch im Testrückblick, dessen eigene Listenpunkte anders aussehen */
+.rechenweg .schritte li {
+  display: list-item;
+  margin: 0 0 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+}
+
+/* Im Testrückblick zum Aufklappen */
+.rueckWeg summary {
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--gelb);
+  margin-top: 4px;
+}
+
+@media (max-width: 480px) {
+  .rechenweg { --kaestchen: 24px; }
+  .karo .k { font-size: 17px; }
+}

@@ -187,6 +187,51 @@ function antwortLeer(kasten, aufgabe) {
 }
 
 /* ============================================================
+   DER RECHENWEG — Kästchen für Kästchen wie im Karoheft
+
+   Schriftliche Aufgaben bringen ihren Rechenweg mit (siehe
+   aufgaben.js). Nach einem Fehler steht er unter dem Tipp,
+   im Testrückblick lässt er sich aufklappen.
+   ============================================================ */
+
+function baueRechenweg(weg) {
+  const kasten = document.createElement('div');
+  kasten.className = 'rechenweg';
+
+  const kopf = document.createElement('p');
+  kopf.className = 'rechenwegkopf';
+  kopf.textContent = '📒 So steht es im Heft:';
+  kasten.appendChild(kopf);
+
+  const karo = document.createElement('div');
+  karo.className = 'karo';
+  karo.style.gridTemplateColumns = 'repeat(' + weg.breite + ', var(--kaestchen))';
+  for (const zeile of weg.zeilen) {
+    for (let i = 0; i < weg.breite; i++) {
+      const zelle = document.createElement('span');
+      const zeichen = zeile.text[i] || ' ';
+      const strich = zeile.strich && i >= zeile.strich[0] && i <= zeile.strich[1];
+      zelle.className = 'k' + (zeile.klein ? ' klein' : '') + (strich ? ' strich' : '');
+      zelle.textContent = zeichen === ' ' ? '' : zeichen;
+      karo.appendChild(zelle);
+    }
+  }
+  kasten.appendChild(karo);
+
+  if (weg.schritte && weg.schritte.length) {
+    const liste = document.createElement('ol');
+    liste.className = 'schritte';
+    for (const schritt of weg.schritte) {
+      const li = document.createElement('li');
+      li.textContent = schritt;
+      liste.appendChild(li);
+    }
+    kasten.appendChild(liste);
+  }
+  return kasten;
+}
+
+/* ============================================================
    ÜBEN
    ============================================================ */
 
@@ -208,6 +253,8 @@ function naechsteUebungsaufgabe() {
   $('uebungMeldung').textContent = '';
   $('uebungMeldung').className = 'meldung';
   $('uebungTipp').classList.add('versteckt');
+  $('uebungWeg').innerHTML = '';
+  $('uebungWeg').classList.add('versteckt');
   $('uebungWeiter').textContent = 'Prüfen';
   $('uebungWeiter').dataset.modus = 'pruefen';
   baueAntwortzeile($('uebungAntwortzeile'), LAUF.aufgabe);
@@ -245,6 +292,11 @@ function pruefeUebung() {
     if (LAUF.aufgabe.hilfe) {
       $('uebungTipp').textContent = '💡 ' + LAUF.aufgabe.hilfe;
       $('uebungTipp').classList.remove('versteckt');
+    }
+    if (LAUF.aufgabe.rechenweg) {
+      $('uebungWeg').innerHTML = '';
+      $('uebungWeg').appendChild(baueRechenweg(LAUF.aufgabe.rechenweg));
+      $('uebungWeg').classList.remove('versteckt');
     }
   }
 
@@ -334,7 +386,8 @@ function testAntwortAbschicken() {
     frage: LAUF.aufgabe.frage,
     deine: eingabe.trim() === 'R' || eingabe.trim() === '' ? '(nichts)' : eingabe,
     richtig: schoeneAntwort(LAUF.aufgabe),
-    stimmt: stimmt
+    stimmt: stimmt,
+    rechenweg: LAUF.aufgabe.rechenweg || null
   });
 
   if (LAUF.nummer >= LAUF.gesamt) beendeTest(false);
@@ -351,7 +404,8 @@ function beendeTest(zeitAbgelaufen) {
       deine: '(keine Antwort)',
       richtig: LAUF.rueckblick.length === LAUF.nummer - 1
         ? schoeneAntwort(LAUF.aufgabe) : '–',
-      stimmt: false
+      stimmt: false,
+      rechenweg: LAUF.rueckblick.length === LAUF.nummer - 1 ? LAUF.aufgabe.rechenweg || null : null
     });
   }
 
@@ -400,6 +454,16 @@ function zeigeErgebnis(note, dauerSek, zeitAbgelaufen) {
         ? '<span class="rueckAntwort">' + r.richtig + '</span>'
         : '<span class="rueckAntwort">deine Antwort: <s>' + r.deine +
           '</s> · richtig: <b>' + r.richtig + '</b></span>');
+    // Bei Fehlern in schriftlichen Aufgaben: den Rechenweg zum Aufklappen
+    if (!r.stimmt && r.rechenweg) {
+      const auf = document.createElement('details');
+      auf.className = 'rueckWeg';
+      const knopf = document.createElement('summary');
+      knopf.textContent = 'Rechenweg ansehen';
+      auf.appendChild(knopf);
+      auf.appendChild(baueRechenweg(r.rechenweg));
+      li.appendChild(auf);
+    }
     ol.appendChild(li);
   }
 
@@ -422,6 +486,11 @@ function antwortAbschicken() {
 /* ============================================================
    LOSLEGEN
    ============================================================ */
+
+/* Neues vom Heimserver (Noten von einem anderen Gerät): Übersicht neu malen, wenn sie offen ist */
+if (typeof beiHeimspeicher === 'function') {
+  beiHeimspeicher(function () { if ($('uebersicht').classList.contains('aktiv')) zeichneUebersicht(); });
+}
 
 document.addEventListener('DOMContentLoaded', function () {
   // #klasse3 oder #klasse5 in der Adresse beachten

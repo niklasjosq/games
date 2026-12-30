@@ -86,6 +86,7 @@ const fenster = {
   document: {
     getElementById: id => nachId[id] || reg(id),
     createElement: t => neuesElement(t),
+    createTextNode: t => { const k = neuesElement('#text'); k.textContent = String(t); return k; },
     querySelectorAll(sel) {
       const klasse = sel.replace('.', '');
       return alleElemente.filter(e => e.classList.contains(klasse));
@@ -97,6 +98,8 @@ fenster.window = fenster;
 fenster.globalThis = fenster;
 
 vm.createContext(fenster);
+// Wie auf der echten Seite: erst der gemeinsame Speicher (Bestenliste für alle Geräte)
+vm.runInContext(fs.readFileSync(path.join(ORDNER, '..', '..', 'shared', 'speicher.js'), 'utf8'), fenster, { filename: 'speicher.js' });
 vm.runInContext(fs.readFileSync(ORDNER + 'raetsel.js', 'utf8'), fenster, { filename: 'raetsel.js' });
 vm.runInContext(fs.readFileSync(ORDNER + 'spiel.js', 'utf8'), fenster, { filename: 'spiel.js' });
 
@@ -197,8 +200,12 @@ async function wartetAufRaetselEnde() {
   pruefe(sichtbar() === 'ergebnis', 'Ergebnis-Bildschirm erscheint');
   pruefe(nachId.ergebnisListe.children.length === 2, 'beide Spieler im Ergebnis');
   pruefe(/gewinnt|Unentschieden/.test(nachId.ergebnisSieger.textContent), 'Sieger steht fest: ' + nachId.ergebnisSieger.textContent);
-  const besten = JSON.parse(speicher['weltraum-quiz-bestenliste'] || '[]');
-  pruefe(besten.length === 2 && besten[0].punkte >= besten[1].punkte, 'Bestenliste gespeichert und sortiert');
+  const besten = JSON.parse(speicher['plattform.bestenliste.rettet-die-iss'] || '[]');
+  pruefe(besten.length === 2 && besten[0].punkte >= besten[1].punkte, 'Bestenliste gespeichert und sortiert (in der gemeinsamen Liste)');
+  pruefe(besten.every(e => typeof e.nr === 'string' && e.zusatz), 'jede Runde hat eine eigene Nummer und die Stufe (für den Abgleich mit anderen Geräten)');
+  const zeile = nachId.bestenliste.children[0];
+  pruefe(zeile && zeile.children[0].textContent.indexOf(besten[0].name) !== -1 && zeile._html === '',
+         'Namen in der Bestenliste stehen als Text da, nicht als HTML');
   console.log('  ℹ️  Punkte: ' + G.SPIEL.spieler.map(s => s.name + '=' + s.punkte).join(', '));
 
   // Neustart

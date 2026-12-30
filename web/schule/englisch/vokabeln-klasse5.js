@@ -75,7 +75,16 @@ lektion('klasse5', 'welcome', {
     { englisch: 'twelve', deutsch: 'zwölf', wortart: 'zahl' },
     { englisch: 'twenty', deutsch: 'zwanzig', wortart: 'zahl' },
     { englisch: 'OK', deutsch: 'in Ordnung' },
-    { englisch: 'sorry', deutsch: 'Entschuldigung' }
+    { englisch: 'sorry', deutsch: 'Entschuldigung' },
+    { englisch: 'thirteen', deutsch: 'dreizehn', wortart: 'zahl' },
+    { englisch: 'fourteen', deutsch: 'vierzehn', wortart: 'zahl' },
+    { englisch: 'fifteen', deutsch: 'fünfzehn', wortart: 'zahl' },
+    { englisch: 'sixteen', deutsch: 'sechzehn', wortart: 'zahl' },
+    { englisch: 'seventeen', deutsch: 'siebzehn', wortart: 'zahl' },
+    { englisch: 'eighteen', deutsch: 'achtzehn', wortart: 'zahl' },
+    { englisch: 'nineteen', deutsch: 'neunzehn', wortart: 'zahl' },
+    { englisch: 'orange', deutsch: 'orange', wortart: 'adjektiv' },
+    { englisch: 'purple', deutsch: 'lila', wortart: 'adjektiv' }
   ]
 });
 
@@ -128,7 +137,13 @@ lektion('klasse5', 't1-haus', {
     { englisch: 'nice', deutsch: 'nett', wortart: 'adjektiv' },
     { englisch: 'new', deutsch: 'neu', wortart: 'adjektiv' },
     { englisch: 'old', deutsch: 'alt', wortart: 'adjektiv' },
-    { englisch: 'to live', deutsch: ['wohnen', 'leben'], wortart: 'verb' }
+    { englisch: 'to live', deutsch: ['wohnen', 'leben'], wortart: 'verb' },
+    { englisch: 'stairs', deutsch: 'die Treppe', wortart: 'nomen',
+      hinweis: 'Im Englischen steht stairs immer in der Mehrzahl.' },
+    { englisch: 'shelf', deutsch: 'das Regal', wortart: 'nomen' },
+    { englisch: 'mirror', deutsch: 'der Spiegel', wortart: 'nomen' },
+    { englisch: 'toilet', deutsch: 'die Toilette', wortart: 'nomen' },
+    { englisch: 'roof', deutsch: 'das Dach', wortart: 'nomen' }
   ]
 });
 
@@ -175,7 +190,16 @@ lektion('klasse5', 't1-familie', {
     { englisch: 'newspaper', deutsch: 'die Zeitung', wortart: 'nomen' },
     { englisch: 'sweets', deutsch: 'die Süßigkeiten', wortart: 'nomen' },
     { englisch: 'neighbour', deutsch: 'der Nachbar', wortart: 'nomen',
-      hinweis: 'Britisch mit „ou": neighbour.' }
+      hinweis: 'Britisch mit „ou": neighbour.' },
+    { englisch: 'son', deutsch: 'der Sohn', wortart: 'nomen' },
+    { englisch: 'daughter', deutsch: 'die Tochter', wortart: 'nomen',
+      hinweis: 'Das gh spricht man nicht: „doater".' },
+    { englisch: 'grandparents', deutsch: 'die Großeltern', wortart: 'nomen' },
+    { englisch: 'twins', deutsch: 'die Zwillinge', wortart: 'nomen' },
+    { englisch: 'only child', deutsch: 'das Einzelkind', wortart: 'nomen' },
+    { englisch: 'surname', deutsch: 'der Nachname', wortart: 'nomen' },
+    { englisch: 'address', deutsch: 'die Adresse', wortart: 'nomen',
+      hinweis: 'Englisch mit zwei d und zwei s.' }
   ]
 });
 
@@ -223,7 +247,13 @@ lektion('klasse5', 't2-schulsachen', {
     { englisch: 'to ask', deutsch: 'fragen', wortart: 'verb' },
     { englisch: 'to answer', deutsch: 'antworten', wortart: 'verb' },
     { englisch: 'rule', deutsch: 'die Regel', wortart: 'nomen' },
-    { englisch: 'homework', deutsch: 'die Hausaufgaben', wortart: 'nomen' }
+    { englisch: 'homework', deutsch: 'die Hausaufgaben', wortart: 'nomen' },
+    { englisch: 'sharpener', deutsch: 'der Anspitzer', wortart: 'nomen' },
+    { englisch: 'felt tip', deutsch: 'der Filzstift', wortart: 'nomen' },
+    { englisch: 'calculator', deutsch: 'der Taschenrechner', wortart: 'nomen' },
+    { englisch: 'page', deutsch: 'die Seite', wortart: 'nomen' },
+    { englisch: 'word', deutsch: 'das Wort', wortart: 'nomen' },
+    { englisch: 'to repeat', deutsch: 'wiederholen', wortart: 'verb' }
   ]
 });
 
@@ -270,7 +300,15 @@ lektion('klasse5', 't2-schule', {
       hinweis: 'Britisch mit „ou": favourite.' },
     { englisch: 'I have got a pen.', deutsch: 'Ich habe einen Stift.', wortart: 'satz' },
     { englisch: 'She has got a book.', deutsch: 'Sie hat ein Buch.', wortart: 'satz' },
-    { englisch: 'delicious', deutsch: 'lecker', wortart: 'adjektiv' }
+    { englisch: 'delicious', deutsch: 'lecker', wortart: 'adjektiv' },
+    { englisch: 'school uniform', deutsch: 'die Schuluniform', wortart: 'nomen' },
+    { englisch: 'head teacher', deutsch: ['der Schulleiter', 'die Schulleiterin'], wortart: 'nomen' },
+    { englisch: 'breakfast', deutsch: 'das Frühstück', wortart: 'nomen' },
+    { englisch: 'lunch', deutsch: 'das Mittagessen', wortart: 'nomen' },
+    { englisch: 'dinner', deutsch: 'das Abendessen', wortart: 'nomen' },
+    { englisch: 'bread', deutsch: 'das Brot', wortart: 'nomen' },
+    { englisch: 'milk', deutsch: 'die Milch', wortart: 'nomen' },
+    { englisch: 'juice', deutsch: 'der Saft', wortart: 'nomen' }
   ]
 });
 
@@ -360,7 +398,16 @@ lektion('klasse5', 't3-talent', {
     { englisch: 'prize', deutsch: 'der Preis', wortart: 'nomen' },
     { englisch: 'talent', deutsch: 'das Talent', wortart: 'nomen' },
     { englisch: 'song', deutsch: 'das Lied', wortart: 'nomen' },
-    { englisch: 'interview', deutsch: 'das Interview', wortart: 'nomen' }
+    { englisch: 'interview', deutsch: 'das Interview', wortart: 'nomen' },
+    { englisch: 'band', deutsch: 'die Band', wortart: 'nomen' },
+    { englisch: 'drums', deutsch: 'das Schlagzeug', wortart: 'nomen' },
+    { englisch: 'piano', deutsch: 'das Klavier', wortart: 'nomen' },
+    { englisch: 'microphone', deutsch: 'das Mikrofon', wortart: 'nomen' },
+    { englisch: 'to clap', deutsch: 'klatschen', wortart: 'verb' },
+    { englisch: 'to laugh', deutsch: 'lachen', wortart: 'verb',
+      hinweis: 'Das gh spricht man hier wie f: „laaf".' },
+    { englisch: 'to cry', deutsch: 'weinen', wortart: 'verb' },
+    { englisch: 'Well done!', deutsch: 'Gut gemacht!', wortart: 'satz' }
   ]
 });
 
@@ -455,7 +502,16 @@ lektion('klasse5', 't4-einkaufen', {
     { englisch: 'some', deutsch: 'einige' },
     { englisch: 'any', deutsch: 'irgendwelche' },
     { englisch: 'shopping list', deutsch: 'die Einkaufsliste', wortart: 'nomen' },
-    { englisch: 'size', deutsch: 'die Größe', wortart: 'nomen' }
+    { englisch: 'size', deutsch: 'die Größe', wortart: 'nomen' },
+    { englisch: 'shop', deutsch: ['das Geschäft', 'der Laden'], wortart: 'nomen',
+      hinweis: 'Amerikanisch sagt man store.' },
+    { englisch: 'customer', deutsch: ['der Kunde', 'die Kundin'], wortart: 'nomen' },
+    { englisch: 'to try on', deutsch: 'anprobieren', wortart: 'verb' },
+    { englisch: 'coat', deutsch: 'der Mantel', wortart: 'nomen' },
+    { englisch: 'boots', deutsch: 'die Stiefel', wortart: 'nomen' },
+    { englisch: 'hat', deutsch: 'der Hut', wortart: 'nomen' },
+    { englisch: 'scarf', deutsch: 'der Schal', wortart: 'nomen' },
+    { englisch: 'gloves', deutsch: 'die Handschuhe', wortart: 'nomen' }
   ]
 });
 
@@ -508,7 +564,14 @@ lektion('klasse5', 't5-tiere', {
       hinweis: 'Das b spricht man nicht: „klaim".' },
     { englisch: 'must', deutsch: 'müssen' },
     { englisch: 'should', deutsch: 'sollte' },
-    { englisch: 'You must not shout.', deutsch: 'Du darfst nicht schreien.', wortart: 'satz' }
+    { englisch: 'You must not shout.', deutsch: 'Du darfst nicht schreien.', wortart: 'satz' },
+    { englisch: 'lion', deutsch: 'der Löwe', wortart: 'nomen' },
+    { englisch: 'elephant', deutsch: 'der Elefant', wortart: 'nomen' },
+    { englisch: 'monkey', deutsch: 'der Affe', wortart: 'nomen' },
+    { englisch: 'tiger', deutsch: 'der Tiger', wortart: 'nomen' },
+    { englisch: 'duck', deutsch: 'die Ente', wortart: 'nomen' },
+    { englisch: 'tortoise', deutsch: 'die Schildkröte', wortart: 'nomen',
+      hinweis: 'Eine Wasserschildkröte heißt turtle.' }
   ]
 });
 
@@ -543,7 +606,18 @@ lektion('klasse5', 't5-tierheim', {
     { englisch: 'to help', deutsch: 'helfen', wortart: 'verb' },
     { englisch: 'to give', deutsch: 'geben', wortart: 'verb' },
     { englisch: 'to keep', deutsch: 'behalten', wortart: 'verb' },
-    { englisch: 'to adopt', deutsch: 'adoptieren', wortart: 'verb' }
+    { englisch: 'to adopt', deutsch: 'adoptieren', wortart: 'verb' },
+    { englisch: 'owner', deutsch: ['der Besitzer', 'die Besitzerin'], wortart: 'nomen' },
+    { englisch: 'lead', deutsch: 'die Leine', wortart: 'nomen',
+      hinweis: 'Amerikanisch sagt man leash.' },
+    { englisch: 'bowl', deutsch: ['der Napf', 'die Schüssel'], wortart: 'nomen' },
+    { englisch: 'basket', deutsch: 'der Korb', wortart: 'nomen' },
+    { englisch: 'to clean', deutsch: ['sauber machen', 'putzen'], wortart: 'verb' },
+    { englisch: 'to stroke', deutsch: 'streicheln', wortart: 'verb' },
+    { englisch: 'healthy', deutsch: 'gesund', wortart: 'adjektiv' },
+    { englisch: 'ill', deutsch: 'krank', wortart: 'adjektiv',
+      hinweis: 'Amerikanisch sagt man meist sick.' },
+    { englisch: 'dangerous', deutsch: 'gefährlich', wortart: 'adjektiv' }
   ]
 });
 
@@ -582,6 +656,17 @@ lektion('klasse5', 't6-ferien', {
     { englisch: 'famous', deutsch: 'berühmt', wortart: 'adjektiv' },
     { englisch: 'exciting', deutsch: 'spannend', wortart: 'adjektiv' },
     { englisch: 'boring', deutsch: 'langweilig', wortart: 'adjektiv' },
-    { englisch: 'Do not miss it!', deutsch: 'Verpass es nicht!', wortart: 'satz' }
+    { englisch: 'Do not miss it!', deutsch: 'Verpass es nicht!', wortart: 'satz' },
+    { englisch: 'suitcase', deutsch: 'der Koffer', wortart: 'nomen' },
+    { englisch: 'weather', deutsch: 'das Wetter', wortart: 'nomen' },
+    { englisch: 'sunny', deutsch: 'sonnig', wortart: 'adjektiv' },
+    { englisch: 'rainy', deutsch: 'regnerisch', wortart: 'adjektiv' },
+    { englisch: 'cold', deutsch: 'kalt', wortart: 'adjektiv' },
+    { englisch: 'hot', deutsch: 'heiß', wortart: 'adjektiv' },
+    { englisch: 'island', deutsch: 'die Insel', wortart: 'nomen',
+      hinweis: 'Das s spricht man nicht: „ailənd".' },
+    { englisch: 'mountain', deutsch: 'der Berg', wortart: 'nomen' },
+    { englisch: 'tent', deutsch: 'das Zelt', wortart: 'nomen' },
+    { englisch: 'postcard', deutsch: 'die Postkarte', wortart: 'nomen' }
   ]
 });

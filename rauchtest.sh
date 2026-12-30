@@ -21,9 +21,11 @@ if [ ! -x "$CHROME" ]; then
   exit 0
 fi
 
-# Eigenen Webserver starten und am Ende wieder abräumen
-# (cd statt --directory, das kennen ältere Python-Versionen noch nicht)
-( cd web && exec python3 -m http.server "$PORT" --bind 127.0.0.1 ) >/dev/null 2>&1 &
+# Den Heimserver im Bastelmodus starten (liefert web/ aus UND /netz/…,
+# z. B. den Heimspeicher für Profile und Punkte) — mit eigenem, leerem
+# Datenordner, damit der Test nichts von echten Profilen sieht oder ändert.
+# Am Ende wird alles wieder abgeräumt.
+( NETZ_DATEN="$ARBEIT/daten" exec node netz/server.js --web --host 127.0.0.1 --port "$PORT" ) >/dev/null 2>&1 &
 SERVER=$!
 aufraeumen() {
   kill "$SERVER" 2>/dev/null
@@ -78,6 +80,28 @@ pruefe "$ARBEIT/d2.html" 'sei die oder der Erste' 'JavaScript hat die Bestenlist
 pruefe "$ARBEIT/d2.html" 'Als Gast unterwegs' 'der Gast-Hinweis steht da'
 pruefe "$ARBEIT/d2.html" 'id="start" class="bildschirm aktiv"' 'die Landing-Page ist offen'
 fehlerfrei "$ARBEIT/d2.html"
+
+echo "▶ Tower Defence (Weltwahl)"
+lade "$BASIS/spiele/neon-waechter/index.html" "$ARBEIT/d12.html"
+pruefe "$ARBEIT/d12.html" 'id="weltwahl" class="bildschirm aktiv"' 'zuerst wählt man die Welt'
+pruefe "$ARBEIT/d12.html" '11 Türme · 10 Rabauken' 'JavaScript hat die Welten beschrieben'
+fehlerfrei "$ARBEIT/d12.html"
+
+echo "▶ Tower Defence: Neon-Wächter (#neon)"
+lade "$BASIS/spiele/neon-waechter/index.html#neon" "$ARBEIT/d13.html"
+pruefe "$ARBEIT/d13.html" 'kartenknopf' 'JavaScript hat die Kartenwahl gebaut'
+pruefe "$ARBEIT/d13.html" 'Pixel-Laser' 'die Neon-Türme werden erklärt'
+pruefe "$ARBEIT/d13.html" 'id="start" class="bildschirm aktiv"' 'die Landing-Page ist offen'
+pruefe "$ARBEIT/d13.html" 'Im Heimnetz spielen' 'der Knopf fürs Heimnetz ist da'
+fehlerfrei "$ARBEIT/d13.html"
+
+echo "▶ Tower Defence: Burg-Wächter (#burg)"
+lade "$BASIS/spiele/neon-waechter/index.html#burg" "$ARBEIT/d14.html"
+pruefe "$ARBEIT/d14.html" 'data-welt="burg"' 'die Seite trägt die Burg-Farben'
+pruefe "$ARBEIT/d14.html" 'Bogenturm' 'die Burg-Türme werden erklärt'
+pruefe "$ARBEIT/d14.html" 'Dorfweg' 'die Burg-Karten stehen zur Wahl'
+pruefe "$ARBEIT/d14.html" 'Koboldkönig' 'das Rabauken-Lexikon ist da'
+fehlerfrei "$ARBEIT/d14.html"
 
 echo "▶ NiceCraft (3D mit three.js)"
 lade "$BASIS/spiele/nicecraft/index.html" "$ARBEIT/d3.html"
